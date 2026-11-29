@@ -25,12 +25,28 @@ import { SocketContext } from "../context/SocketContext";
 
 // API
 import { confirmRide as confirmRideAPI } from "../api/ride.api";
+import { logoutCaptain } from "../api/captainApi";
+
 
 const CaptainHome = () => {
   const { captain } = useContext(CaptainDataContext);
   const { sendMessage, receiveMessage } = useContext(SocketContext);
 
   const navigate = useNavigate();
+
+
+  const handleLogout = async () => {
+    try {
+      await logoutCaptain();
+      navigate("/login", { replace: true });
+    } catch (err) {
+      console.error("Captain logout error:", err);
+      alert(
+        err.response?.data?.message ||
+        "Unable to log out. Please try again."
+      );
+    }
+  };
 
   // STATE
   const [ridePOPup, setridePOPup] = useState(false);
@@ -164,9 +180,8 @@ const CaptainHome = () => {
     return cleanup;
   }, [receiveMessage]);
 
-  const captainName = `${captain?.fullname?.firstname || ""} ${
-    captain?.fullname?.lastname || ""
-  }`.trim();
+  const captainName = `${captain?.fullname?.firstname || ""} ${captain?.fullname?.lastname || ""
+    }`.trim();
 
   const captainImage =
     "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=400";
@@ -271,10 +286,10 @@ const CaptainHome = () => {
             </div>
 
             <button
-              className="w-11 h-11 rounded-full bg-gray-100 flex items-center justify-center text-gray-700"
-              aria-label="Captain profile"
+              onClick={handleLogout}
+              className="px-5 py-2.5 rounded-xl bg-black text-white hover:bg-gray-800 transition font-semibold text-sm"
             >
-              <FaUserCircle className="text-2xl" />
+              Logout
             </button>
           </div>
         </header>
@@ -418,8 +433,11 @@ const CaptainHome = () => {
               </h1>
             </div>
 
-            <button className="bg-white/90 backdrop-blur-md p-3 rounded-2xl text-[#111827] text-xl shadow-lg">
-              <FaUserCircle />
+            <button
+              onClick={handleLogout}
+              className="bg-black text-white px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg"
+            >
+              Logout
             </button>
           </div>
 

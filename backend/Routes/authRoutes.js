@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -5,67 +6,95 @@ const jwt = require("jsonwebtoken");
 
 const userModel = require("../models/UserModel");
 const captainModel = require("../models/CaptianModel");
+const blacklistTokenModel = require("../models/blacklistToken.model");
 
 router.get("/check", async (req, res) => {
+    const token = req.cookies?.token;
 
-   const token = req.cookies.token;
-   console.log("Checking authentication with token:", token);
-  
+    if (!token) {
+        return res.status(401).json({
+            authenticated: false
+        });
+    }
 
-   if (!token) {
-      return res.status(401).json({
-         authenticated: false
-      });
-   }
+    try {
+        // Check whether the token has been invalidated
+        const isBlacklisted = await blacklistTokenModel.findOne({ token });
 
-   try {
+        if (isBlacklisted) {
+            return res.status(401).json({
+                authenticated: false,
+                message: "Token has been revoked"
+            });
+        }
 
-      const decoded = jwt.verify(
-         token,
-         process.env.JWT_SECRET
-      );
+        // Verify JWT
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
 
-      // USER
-      if (decoded.role === "user") {
+        // USER AUTHENTICATION
+        if (decoded.role === "user") {
+            if (!decoded.id) {
+                return res.status(401).json({
+                    authenticated: false,
+                    message: "Invalid user token"
+                });
+            }
 
-         const user = await userModel.findById(decoded._id);
-         console.log(user);
-         console.log("hi");
+            const user = await userModel.findById(decoded.id);
 
-         return res.json({
-            authenticated: true,
-            role: "user",
-            user
-         });
+            if (!user) {
+                return res.status(401).json({
+                    authenticated: false,
+                    message: "User not found"
+                });
+            }
 
-      }
+            return res.status(200).json({
+                authenticated: true,
+                role: "user",
+                user
+            });
+        }
 
-      // CAPTAIN
-      if (decoded.role === "captain") {
+        // CAPTAIN AUTHENTICATION
+        if (decoded.role === "captain") {
+            if (!decoded._id) {
+                return res.status(401).json({
+                    authenticated: false,
+                    message: "Invalid captain token"
+                });
+            }
 
-         const captain = await captainModel.findById(decoded._id);
-         console.log(captain);
+            const captain = await captainModel.findById(decoded._id);
 
-         return res.json({
-            authenticated: true,
-            role: "captain",
-            captain
-         });
+            if (!captain) {
+                return res.status(401).json({
+                    authenticated: false,
+                    message: "Captain not found"
+                });
+            }
 
-      }
+            return res.status(200).json({
+                authenticated: true,
+                role: "captain",
+                captain
+            });
+        }
 
-      return res.status(401).json({
-         authenticated:false
-      });
+        return res.status(401).json({
+            authenticated: false,
+            message: "Invalid token role"
+        });
 
-   } catch (err) {
-
-      return res.status(401).json({
-         authenticated:false
-      });
-
-   }
-
+    } catch (err) {
+        return res.status(401).json({
+            authenticated: false,
+            message: "Authentication failed"
+        });
+    }
 });
 
 module.exports = router;

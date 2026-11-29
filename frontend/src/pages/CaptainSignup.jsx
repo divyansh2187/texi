@@ -1,4 +1,3 @@
-// Remove the dropdown <select> for vehicleType and keep only the radio buttons
 
 import React, { useState, useContext } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
@@ -13,59 +12,94 @@ const CaptainSignup = () => {
 
   const [firstname, setFirstname] = useState("");
   const [lastname, setLastname] = useState("");
-  const [email, setemail] = useState("");
-  const [pass, setpass] = useState("");
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState("");
   const [color, setColor] = useState("");
   const [plate, setPlate] = useState("");
   const [capacity, setCapacity] = useState("");
   const [vehicleType, setVehicleType] = useState("");
 
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
   const submitHandler = async (e) => {
     e.preventDefault();
 
-    const CaptainData = {
+    if (loading) return;
+
+    setError("");
+
+    if (!vehicleType) {
+      setError("Please select a vehicle type.");
+      return;
+    }
+
+    if (!firstname.trim() || !lastname.trim()) {
+      setError("Please enter your first and last name.");
+      return;
+    }
+
+    if (!color.trim() || !plate.trim() || !capacity) {
+      setError("Please complete all vehicle details.");
+      return;
+    }
+
+    if (Number(capacity) < 1 || !Number.isInteger(Number(capacity))) {
+      setError("Please enter a valid vehicle capacity.");
+      return;
+    }
+
+    setLoading(true);
+
+    const captainData = {
       fullname: {
-        firstname,
-        lastname,
+        firstname: firstname.trim(),
+        lastname: lastname.trim(),
       },
-      email,
+      email: email.trim().toLowerCase(),
       password: pass,
       vehicle: {
-        color,
-        plate,
-        capacity,
+        color: color.trim(),
+        plate: plate.trim().toUpperCase(),
+        capacity: Number(capacity),
         vehicleType,
       },
     };
 
     try {
-      const response = await registerCaptain(CaptainData);
+      const response = await registerCaptain(captainData);
 
-      if (response.status === "success") {
+      if (response?.status === "success" && response?.captain) {
         setCaptain(response.captain);
-        navigate("/CaptainHome");
+        navigate("/CaptainHome", { replace: true });
+      } else {
+        setError(
+          response?.message || "Registration failed. Please try again."
+        );
       }
     } catch (err) {
-      console.log(err);
+      setError(
+        err.response?.data?.message ||
+        "Unable to register. Please try again."
+      );
+    } finally {
+      setLoading(false);
     }
-
-    setFirstname("");
-    setLastname("");
-    setemail("");
-    setpass("");
-    setColor("");
-    setPlate("");
-    setCapacity("");
-    setVehicleType("");
   };
 
+  const vehicleOptions = [
+    { value: "car", icon: "🚗", label: "Car" },
+    { value: "motorcycle", icon: "🏍️", label: "Motorcycle" },
+    { value: "auto", icon: "🛺", label: "Auto" },
+  ];
+
   return (
-    <div className="max-full mx-auto h-screen flex flex-col gap-3 lg:w-full items-center">
+    <div className="max-full mx-auto min-h-screen flex flex-col gap-3 lg:w-full items-center">
       <div className="w-full bg-black px-4 py-4 text-white">
         <h1 className="text-3xl font-light">texi</h1>
       </div>
 
-      <div className="lg:bg-white h-full lg:w-[30%] w-full px-5 py-4 flex flex-col justify-between lg:rounded-xl lg:scale-85">
+      <div className="lg:bg-white lg:w-[30%] w-full px-5 py-4 flex flex-col lg:rounded-xl lg:scale-85">
         <form className="flex flex-col gap-4" onSubmit={submitHandler}>
           <h3 className="text-2xl font-semibold">Register as Captain</h3>
 
@@ -76,6 +110,7 @@ const CaptainSignup = () => {
               value={firstname}
               onChange={(e) => setFirstname(e.target.value)}
               type="text"
+              autoComplete="given-name"
               placeholder="First name"
             />
 
@@ -85,6 +120,7 @@ const CaptainSignup = () => {
               value={lastname}
               onChange={(e) => setLastname(e.target.value)}
               type="text"
+              autoComplete="family-name"
               placeholder="Last name"
             />
           </div>
@@ -94,7 +130,8 @@ const CaptainSignup = () => {
             required
             value={email}
             type="email"
-            onChange={(e) => setemail(e.target.value)}
+            autoComplete="email"
+            onChange={(e) => setEmail(e.target.value)}
             placeholder="captain@example.com"
           />
 
@@ -102,74 +139,50 @@ const CaptainSignup = () => {
             className="w-full py-2 bg-[#EEEEEE] px-4 rounded text-lg"
             required
             value={pass}
-            onChange={(e) => setpass(e.target.value)}
+            onChange={(e) => setPass(e.target.value)}
             type="password"
+            autoComplete="new-password"
             placeholder="password"
           />
 
-        <div className="flex flex-col gap-2">
-  <label className="text-lg font-medium mb-1">Vehicle Type</label>
+          <div className="flex flex-col gap-2">
+            <label className="text-lg font-medium mb-1">
+              Vehicle Type
+            </label>
 
-  <div className="flex gap-6 justify-center text-5xl">
+            <div className="flex gap-6 justify-center text-5xl">
+              {vehicleOptions.map((vehicle) => (
+                <label
+                  key={vehicle.value}
+                  className={`p-3 rounded-xl cursor-pointer transition ${
+                    vehicleType === vehicle.value
+                      ? "bg-black scale-110 text-white"
+                      : "bg-gray-100"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="vehicleType"
+                    value={vehicle.value}
+                    className="sr-only"
+                    checked={vehicleType === vehicle.value}
+                    onChange={(e) => setVehicleType(e.target.value)}
+                    required
+                  />
+                  <span role="img" aria-label={vehicle.label}>
+                    {vehicle.icon}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
 
-    <label
-      className={`p-3 rounded-xl cursor-pointer transition ${
-        vehicleType === "car" ? "bg-black scale-110   text-white" : "bg-gray-100"
-      }`}
-    >
-      <input
-        type="radio"
-        name="vehicleType"
-        value="car"
-        className="hidden"
-        checked={vehicleType === "car"}
-        onChange={(e) => setVehicleType(e.target.value)}
-        required
-      />
-      🚗
-    </label>
-
-    <label
-      className={`p-3 rounded-xl cursor-pointer transition ${
-        vehicleType === "motorcycle" ? "bg-black scale-110 text-white" : "bg-gray-100"
-      }`}
-    >
-      <input
-        type="radio"
-        name="vehicleType"
-        value="motorcycle"
-        className="hidden"
-        checked={vehicleType === "motorcycle"}
-        onChange={(e) => setVehicleType(e.target.value)}
-        required
-      />
-      🏍️
-    </label>
-
-    <label
-      className={`p-3 rounded-xl cursor-pointer transition ${
-        vehicleType === "auto" ? "bg-black scale-110 text-white" : "bg-gray-100"
-      }`}
-    >
-      <input
-        type="radio"
-        name="vehicleType"
-        value="auto"
-        className="hidden"
-        checked={vehicleType === "auto"}
-        onChange={(e) => setVehicleType(e.target.value)}
-        required
-      />
-      🛺
-    </label>
-
-  </div>
-</div>
-
-          {/* Vehicle Details Card */}
           {vehicleType && (
             <div className="bg-white shadow rounded-xl p-4 flex flex-col gap-3 border border-gray-200">
-              <h4 className="text-lg font-semibold mb-2">Vehicle Details</h4>
+              <h4 className="text-lg font-semibold mb-2">
+                Vehicle Details
+              </h4>
+
               <input
                 className="w-full py-2 bg-[#EEEEEE] px-4 rounded text-lg"
                 required
@@ -178,6 +191,7 @@ const CaptainSignup = () => {
                 type="text"
                 placeholder="Vehicle color"
               />
+
               <input
                 className="w-full py-2 bg-[#EEEEEE] px-4 rounded text-lg"
                 required
@@ -186,24 +200,37 @@ const CaptainSignup = () => {
                 type="text"
                 placeholder="Plate number"
               />
+
               <input
                 className="w-full py-2 bg-[#EEEEEE] px-4 rounded text-lg"
                 required
                 value={capacity}
                 onChange={(e) => setCapacity(e.target.value)}
                 type="number"
-                placeholder="Capacity"
                 min="1"
+                step="1"
+                placeholder="Capacity"
               />
             </div>
           )}
 
-          <button className="w-full py-3 rounded text-xl bg-black text-white hover:bg-gray-900 transition">
-            Register Captain
+          {error && (
+            <p className="text-red-600 text-sm" role="alert">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full py-3 rounded text-xl bg-black text-white hover:bg-gray-900 transition disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {loading ? "Creating account..." : "Register Captain"}
           </button>
+
           <p className="text-center mt-2">
             Already have a captain account?{" "}
-            <NavLink className="text-amber-400" to={"/captain-login"}>
+            <NavLink className="text-amber-400" to="/captain-login">
               Login
             </NavLink>
           </p>

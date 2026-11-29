@@ -32,6 +32,8 @@ module.exports.registerUser = async (req, res, next) => {
   });
 
   const token = user.generateToken();
+  const safeUser = user.toObject();
+  delete safeUser.password;
 
   res
     .status(201)
@@ -41,7 +43,7 @@ module.exports.registerUser = async (req, res, next) => {
       sameSite: "none",
       maxAge: 7 * 24 * 60 * 60 * 1000
     })
-    .json({ status: "success", user, token });
+    .json({ status: "success", user: safeUser });
 };
 
 module.exports.loginUser = async (req, res, next) => {
@@ -50,8 +52,6 @@ module.exports.loginUser = async (req, res, next) => {
     return res.status(400).json({ errors: errors.array() });
   }
 
-  console.log(req.body);
-  console.log(errors.array());
 
   const { email, password } = req.body;
 
@@ -68,6 +68,8 @@ module.exports.loginUser = async (req, res, next) => {
   }
 
   const token = user.generateToken();
+  const safeUser = user.toObject();
+  delete safeUser.password;
 
   res
     .status(200)
@@ -77,25 +79,46 @@ module.exports.loginUser = async (req, res, next) => {
       sameSite: "none",
       maxAge: 7 * 24 * 60 * 60 * 1000
     })
-    .json({ status: "success", user, token });
+    .json({ status: "success", user: safeUser });
 };
 
 module.exports.GetUserProfile = async (req, res, next) => {
   res.status(200).json(req.user);
 };
 
+
+
 module.exports.logoutUser = async (req, res, next) => {
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    path: "/"
-});
+  try {
+    const token =
+      req.cookies?.token ||
+      req.headers.authorization?.split(" ")[1];
 
+    // Blacklist the token only if one exists
+    if (token) {
+      const alreadyBlacklisted = await blacklistTokenModel.findOne({ token });
 
-  const token = req.cookies.token || req.headers.authorization?.split(" ")[1];
+      if (!alreadyBlacklisted) {
+        await blacklistTokenModel.create({ token });
+      }
+    }
 
-  await blacklistTokenModel.create({ token });
+    // Clear authentication cookie
+    res.clearCookie("token", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "none",
+      path: "/"
+    });
 
-  res.status(200).json({ message: "logged out" });
+    return res.status(200).json({
+      status: "success",
+      message: "Logged out successfully"
+    });
+
+  } catch (err) {
+    next(err);
+  }
 };
+
+

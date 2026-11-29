@@ -20,6 +20,8 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: true,
         unique: true,
+        lowercase: true,
+        trim: true,
         minlength: [5, "email should be at least 5 characters"],
     },
     password: {
@@ -34,19 +36,20 @@ const userSchema = new mongoose.Schema({
 });
 
 
-userSchema.methods.generateToken = function() {
-    const token = jwt.sign({ id: this._id , role: "user"
+userSchema.methods.generateToken = function () {
+    const token = jwt.sign({
+        id: this._id, role: "user"
 
     }, process.env.JWT_SECRET, { expiresIn: '7d' });
     return token;
 }
 
-userSchema.methods.comparePassword = async function(password) {
+userSchema.methods.comparePassword = async function (password) {
     const isMatch = await Bcrypt.compare(password, this.password);
     return isMatch;
 }
 
-userSchema.statics.hashPassword = async function(password) {
+userSchema.statics.hashPassword = async function (password) {
     return await Bcrypt.hash(password, 10);
 }
 const UserModel = mongoose.model("User", userSchema);

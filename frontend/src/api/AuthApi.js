@@ -13,3 +13,8 @@ export const LoginUser = async(UserData) =>{
 }
 
 
+export const logoutUser = async () => {
+    const response = await axiosInstance.get("/users/logout");
+    return response.data;
+};
+

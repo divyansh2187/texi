@@ -10,6 +10,8 @@ import {
   FaBars,
   FaTimes,
 } from "react-icons/fa";
+import { useNavigate } from "react-router-dom";
+import { logoutUser } from "../api/AuthApi";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { SlArrowDown } from "react-icons/sl";
@@ -60,8 +62,25 @@ const Homepage = () => {
   const confirmrideref = useRef(null);
   const lookingref = useRef(null);
 
-  const { User } = useContext(UserDataContext);
+  const { user: User, setUser } = useContext(UserDataContext);
+  const navigate = useNavigate();
   const { sendMessage, receiveMessage } = useContext(SocketContext);
+
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+
+      setUser(null);
+
+      navigate("/login", { replace: true });
+    } catch (err) {
+      console.error("Logout error:", err);
+
+      setError(
+        err.response?.data?.message || "Unable to log out. Please try again."
+      );
+    }
+  };
 
   // Main search panel animation - mobile
   useGSAP(() => {
@@ -462,32 +481,32 @@ const Homepage = () => {
       : `${hours} hr`;
   };
 
- const vehicleOptions = [
-  {
-    id: "car",
-    name: "TexiGo",
-    description: "Affordable, comfortable rides",
-    capacity: "4 seats",
-    image:
-      "https://tb-static.uber.com/prod/udam-assets/50b5e341-5426-42fd-acfe-037d63333de5.png",
-  },
-  {
-    id: "motorcycle",
-    name: "Moto",
-    description: "Quick and affordable bike rides",
-    capacity: "1 seat",
-    image:
-      "https://cn-geo1.uber.com/image-proc/crop/resizecrop/udam/format=auto/width=552/height=552/srcb64=aHR0cHM6Ly90Yi1zdGF0aWMudWJlci5jb20vcHJvZC91ZGFtLWFzc2V0cy85NTM4NTEyZC1mZGUxLTRmNzMtYmQ1MS05Y2VmZjRlMjU0ZjEucG5n",
-  },
-  {
-    id: "auto",
-    name: "Auto",
-    description: "Budget-friendly everyday rides",
-    capacity: "3 seats",
-    image:
-      "https://tb-static.uber.com/prod/udam-assets/4e718d5c-e431-59c5-acb5-ac40c26c24df.webp",
-  },
-];
+  const vehicleOptions = [
+    {
+      id: "car",
+      name: "TexiGo",
+      description: "Affordable, comfortable rides",
+      capacity: "4 seats",
+      image:
+        "https://tb-static.uber.com/prod/udam-assets/50b5e341-5426-42fd-acfe-037d63333de5.png",
+    },
+    {
+      id: "motorcycle",
+      name: "Moto",
+      description: "Quick and affordable bike rides",
+      capacity: "1 seat",
+      image:
+        "https://cn-geo1.uber.com/image-proc/crop/resizecrop/udam/format=auto/width=552/height=552/srcb64=aHR0cHM6Ly90Yi1zdGF0aWMudWJlci5jb20vcHJvZC91ZGFtLWFzc2V0cy85NTM4NTEyZC1mZGUxLTRmNzMtYmQ1MS05Y2VmZjRlMjU0ZjEucG5n",
+    },
+    {
+      id: "auto",
+      name: "Auto",
+      description: "Budget-friendly everyday rides",
+      capacity: "3 seats",
+      image:
+        "https://tb-static.uber.com/prod/udam-assets/4e718d5c-e431-59c5-acb5-ac40c26c24df.webp",
+    },
+  ];
 
   return (
     <>
@@ -519,10 +538,10 @@ const Homepage = () => {
             </span>
 
             <button
-              className="w-11 h-11 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition"
-              aria-label="User profile"
+              onClick={handleLogout}
+              className="px-5 py-2.5 rounded-xl bg-black text-white hover:bg-gray-800 transition font-semibold text-sm"
             >
-              <CiUser className="text-2xl text-gray-800" />
+              Logout
             </button>
           </div>
         </header>
@@ -557,7 +576,7 @@ const Homepage = () => {
           </section>
 
           {/* Right-side booking panel */}
-         <aside className="w-[320px] lg:w-[380px] xl:w-[420px] shrink-0 bg-[#f8f8f6] border-l border-gray-200 flex flex-col overflow-y-auto">
+          <aside className="w-[320px] lg:w-[380px] xl:w-[420px] shrink-0 bg-[#f8f8f6] border-l border-gray-200 flex flex-col overflow-y-auto">
             <div className="p-5 lg:p-6 space-y-5">
               {/* Panel heading */}
               <div className="flex items-start justify-between">
@@ -650,7 +669,7 @@ const Homepage = () => {
 
                   <div className="space-y-3">
                     {vehicleOptions.map((vehicle) => {
-                     
+
                       const isSelected = selectedVehicle === vehicle.id;
 
                       return (
@@ -662,20 +681,19 @@ const Homepage = () => {
                             setConfirmRide1(true);
                             setvehicalpanel(false);
                           }}
-                          className={`w-full flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
-                            isSelected
+                          className={`w-full flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${isSelected
                               ? "border-amber-400 bg-amber-50 shadow-sm"
                               : "border-gray-200 bg-white hover:border-gray-400"
-                          }`}
+                            }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                           <div className="w-20 h-16 shrink-0 flex items-center justify-center">
-  <img
-    src={vehicle.image}
-    alt={vehicle.name}
-    className="w-full h-full object-contain"
-  />
-</div>
+                            <div className="w-20 h-16 shrink-0 flex items-center justify-center">
+                              <img
+                                src={vehicle.image}
+                                alt={vehicle.name}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
 
                             <div className="min-w-0">
                               <h3 className="font-bold text-gray-900">
@@ -802,9 +820,8 @@ const Homepage = () => {
                         </p>
                       </div>
                       <span
-                        className={`ml-auto w-2.5 h-2.5 rounded-full ${
-                          currentLocation ? "bg-green-500" : "bg-amber-400"
-                        }`}
+                        className={`ml-auto w-2.5 h-2.5 rounded-full ${currentLocation ? "bg-green-500" : "bg-amber-400"
+                          }`}
                       />
                     </div>
                   </div>
@@ -831,9 +848,12 @@ const Homepage = () => {
               Texi
             </h1>
 
-            <div className="mr-2">
-              <CiUser className="text-4xl" />
-            </div>
+            <button
+              onClick={handleLogout}
+              className="mr-3 px-4 py-2 bg-black text-white rounded-lg text-sm font-semibold pointer-events-auto"
+            >
+              Logout
+            </button>
           </div>
 
           {/* Interactive Map Background */}
@@ -903,11 +923,10 @@ const Homepage = () => {
                       handleFindRide();
                       setpanelOpen(false);
                     }}
-                    className={`bg-amber-700 text-white p-3 rounded-lg w-full mt-2 ${
-                      loading
+                    className={`bg-amber-700 text-white p-3 rounded-lg w-full mt-2 ${loading
                         ? "cursor-not-allowed opacity-50"
                         : "hover:bg-amber-800 transition-all duration-300"
-                    }`}
+                      }`}
                   >
                     {loading ? "Finding..." : "Find a Ride"}
                   </button>
