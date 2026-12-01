@@ -155,6 +155,7 @@ function initializeSocket(server) {
         });
     });
 
+    return io;
 
 }
 

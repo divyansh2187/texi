@@ -5,7 +5,7 @@ const express = require('express');
 const cors = require('cors');
 const app = express();
 
-const connecttoDB = require('./db/db');
+
 const userRoutes = require('./Routes/user.routes');
 const cookieParser = require('cookie-parser');
 const captainRoutes = require('./Routes/captain.routes');
@@ -13,7 +13,7 @@ const authRoutes = require("./Routes/authRoutes");
 const mapRoutes = require("./Routes/map.routes");
 const rideRoutes = require("./Routes/rideRoutes");
 
-connecttoDB();
+
 
 const allowedOrigins = [
     "http://localhost:5173",
@@ -22,7 +22,7 @@ const allowedOrigins = [
 ].filter(Boolean);
 
 app.use(cors({
-    origin: function(origin, callback) {
+    origin: function (origin, callback) {
         if (!origin || allowedOrigins.includes(origin)) {
             callback(null, true);
         } else {
@@ -45,5 +45,31 @@ app.use("/captain", captainRoutes);
 app.use("/auth", authRoutes);
 app.use("/map", mapRoutes);
 app.use("/ride", rideRoutes);
+
+
+
+// 404 - Route Not Found
+app.use((req, res) => {
+    return res.status(404).json({
+        status: "error",
+        message: `Route ${req.method} ${req.originalUrl} not found`
+    });
+});
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+    console.error("API Error:", err.message);
+
+    const statusCode = err.statusCode || err.status || 500;
+
+    return res.status(statusCode).json({
+        status: "error",
+        message: statusCode >= 500
+            ? "Internal server error"
+            : err.message
+    });
+});
+
+
 
 module.exports = app;

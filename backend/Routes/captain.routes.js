@@ -5,30 +5,67 @@ const captainController = require('../Controllers/captain.controller')
 const authMiddleware = require('../middlewares/auth.middleware')
 
 router.post("/register", [
-        body("email").isEmail().withMessage("Invalid email"),
-        body("fullname.firstname").isLength({ min: 3 }).withMessage("Full name is required"),
-        body("password").isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
-        body("vehicle.color").isLength({ min: 3 }).withMessage("Vehicle color is required"),
-        body("vehicle.plate").isLength({ min: 3 }).withMessage("Vehicle plate is required"),
-        body("vehicle.capacity").isInt({ min: 1 }).withMessage("Vehicle capacity must be a positive number"),
-        body("vehicle.vehicleType").isIn(['car', 'motorcycle', 'auto']).withMessage("Vehicle type is required"),
-    ],
-    captainController.registerCaptain
-);
+    body("email")
+        .trim()
+        .isEmail()
+        .withMessage("Invalid email"),
+
+    body("fullname.firstname")
+        .trim()
+        .notEmpty()
+        .withMessage("First name is required")
+        .isLength({ min: 3 })
+        .withMessage("First name must be at least 3 characters"),
+
+    body("password")
+        .isLength({ min: 6 })
+        .withMessage("Password must be at least 6 characters"),
+
+    body("vehicle.color")
+        .trim()
+        .notEmpty()
+        .withMessage("Vehicle color is required")
+        .isLength({ min: 3 })
+        .withMessage("Vehicle color must be at least 3 characters"),
+
+    body("vehicle.plate")
+        .trim()
+        .notEmpty()
+        .withMessage("Vehicle plate is required")
+        .isLength({ min: 3 })
+        .withMessage("Vehicle plate must be at least 3 characters"),
+
+    body("vehicle.capacity")
+        .isInt({ min: 1 })
+        .withMessage("Vehicle capacity must be a positive number"),
+
+    body("vehicle.vehicleType")
+        .isIn(["car", "motorcycle", "auto"])
+        .withMessage("Invalid vehicle type")
+
+], captainController.registerCaptain);
+
 
 router.post("/login", [
-     body("email").isEmail().withMessage("Invalid email"),
-      body("password").isLength({ min: 6 }).withMessage("Password must be at least 6 characters"),
-], captainController.loginCaptain )
+    body("email")
+        .trim()
+        .isEmail()
+        .withMessage("Invalid email"),
 
-router.get('/profile' , authMiddleware.authCaptain , captainController.getCaptainProfile);
+    body("password")
+        .notEmpty()
+        .withMessage("Password is required")
 
-router.get('/logout' , authMiddleware.authCaptain , captainController.logoutCaptain);
+], captainController.loginCaptain);
 
-router.get("/auth-check", authMiddleware.authCaptain , (req , res)=>{
+router.get('/profile', authMiddleware.authCaptain, captainController.getCaptainProfile);
+
+router.get('/logout', authMiddleware.authCaptain, captainController.logoutCaptain);
+
+router.get("/auth-check", authMiddleware.authCaptain, (req, res) => {
     console.log("AUTH CHECK HIT");
 
-    res.json({message:"success", role:"captain" , captain : req.captain})
+    res.json({ message: "success", role: "captain", captain: req.captain })
 })
 
 

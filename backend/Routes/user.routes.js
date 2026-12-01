@@ -1,20 +1,39 @@
-const exprees = require("express");
-const router = exprees.Router();
+const express = require("express");
+const router = express.Router();
 const { body } = require("express-validator");
 const userController = require("../Controllers/user.controller");
 const authMiddleware = require('../middlewares/auth.middleware')
 
+
 router.post("/register", [
-    body("email").isEmail().withMessage("please enter a valid email"),
-    body("fullname.firstname").isLength({ min: 3 }).withMessage("first name should be at least 3 characters"),
-    body("password").isLength({ min: 6 }).withMessage("password should be at least 6  characters"),
+    body("email")
+        .trim()
+        .isEmail()
+        .withMessage("Please enter a valid email"),
+
+    body("fullname.firstname")
+        .trim()
+        .notEmpty()
+        .withMessage("First name is required")
+        .isLength({ min: 3 })
+        .withMessage("First name should be at least 3 characters"),
+
+    body("password")
+        .isLength({ min: 6 })
+        .withMessage("Password should be at least 6 characters")
 
 ], userController.registerUser);
 
 
+router.post("/login", [
+    body("email")
+        .trim()
+        .isEmail()
+        .withMessage("Please enter a valid email"),
 
-router.post("/login", [body("email").isEmail().withMessage("please enter a valid email"),
-    body("password").isLength({ min: 3 }).withMessage("password should be at least 6 characters")
+    body("password")
+        .notEmpty()
+        .withMessage("Password is required")
 
 ], userController.loginUser);
 

@@ -4,50 +4,58 @@ const captainService = require('../services/captain.service');
 const { validationResult } = require('express-validator');
 
 module.exports.registerCaptain = async (req, res, next) => {
-    const error = validationResult(req);
-    if (!error.isEmpty()) {
-        return res.status(400).json({ errors: error.array() });
+    try {
+        const error = validationResult(req);
+
+        if (!error.isEmpty()) {
+            return res.status(400).json({ errors: error.array() });
+        }
+
+        const { fullname, email, password, vehicle } = req.body;
+
+        const isCaptainExist = await captainModel.findOne({ email });
+
+        if (isCaptainExist) {
+            return res.status(400).json({
+                message: "Captain already exists"
+            });
+        }
+
+        const hashedPassword = await captainModel.hashPassword(password);
+
+        const captain = await captainService.createCaptain({
+            firstname: fullname.firstname,
+            lastname: fullname.lastname,
+            email,
+            password: hashedPassword,
+            color: vehicle.color,
+            plate: vehicle.plate,
+            capacity: vehicle.capacity,
+            vehicleType: vehicle.vehicleType
+        });
+
+        const token = captain.generateToken();
+        const safeCaptain = captain.toObject();
+        delete safeCaptain.password;
+
+        return res
+            .status(201)
+            .cookie("token", token, {
+                httpOnly: true,
+                secure: true,
+                sameSite: "none",
+                maxAge: 7 * 24 * 60 * 60 * 1000
+            })
+            .json({
+                status: "success",
+                captain: safeCaptain
+            });
+
+    } catch (err) {
+        next(err);
     }
+};
 
-    const { fullname, email, password, vehicle } = req.body;
-
-    const isCaptainExist = await captainModel.findOne({ email });
-
-    if (isCaptainExist) {
-        return res.status(400).json({ message: 'captain already exist' });
-    }
-
-    const hashedPassword = await captainModel.hashPassword(password);
-
-    const captain = await captainService.createCaptain({
-        firstname: fullname.firstname,
-        lastname: fullname.lastname,
-        email,
-        password: hashedPassword,
-        color: vehicle.color,
-        plate: vehicle.plate,
-        capacity: vehicle.capacity,
-        vehicleType: vehicle.vehicleType
-
-    })
-
-    const token = captain.generateToken();
-    const safeCaptain = captain.toObject();
-    delete safeCaptain.password;
-
-
-
-    res
-        .status(201)
-        .cookie("token", token, {
-            httpOnly: true,
-            secure: true,
-            sameSite: "none",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
-        })
-        .json({ status: "success", captain: safeCaptain });
-
-}
 
 
 module.exports.loginCaptain = async (req, res, next) => {
@@ -56,7 +64,7 @@ module.exports.loginCaptain = async (req, res, next) => {
 
         if (!error.isEmpty()) {
             return res.status(400).json({
-                errors: error.array(),
+                errors: error.array()
             });
         }
 
@@ -68,7 +76,7 @@ module.exports.loginCaptain = async (req, res, next) => {
 
         if (!captain) {
             return res.status(401).json({
-                message: "Invalid email or password",
+                message: "Invalid email or password"
             });
         }
 
@@ -76,7 +84,7 @@ module.exports.loginCaptain = async (req, res, next) => {
 
         if (!isMatch) {
             return res.status(401).json({
-                message: "Invalid email or password",
+                message: "Invalid email or password"
             });
         }
 
@@ -85,23 +93,24 @@ module.exports.loginCaptain = async (req, res, next) => {
         const safeCaptain = captain.toObject();
         delete safeCaptain.password;
 
-        res
+        return res
             .status(200)
             .cookie("token", token, {
                 httpOnly: true,
                 secure: true,
                 sameSite: "none",
-                maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days in milliseconds
+                maxAge: 7 * 24 * 60 * 60 * 1000
             })
             .json({
                 status: "success",
-                captain: safeCaptain,
+                captain: safeCaptain
             });
+
     } catch (err) {
-        console.error("Captain login error:", err);
-        next(err); // Passes the error to your global error handler
+        next(err);
     }
 };
+
 
 
 module.exports.getCaptainProfile = async (req, res, next) => {
