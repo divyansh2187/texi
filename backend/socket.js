@@ -33,57 +33,69 @@ function initializeSocket(server) {
             }
         });
 
+
         socket.on("update-location-captain", async (data) => {
             try {
                 const { captainId, rideId, location } = data;
 
-                if (!captainId || !rideId || !location ||
-                    location.lat == null || location.lng == null) {
+                if (
+                    !captainId ||
+                    !location ||
+                    !Number.isFinite(Number(location.lat)) ||
+                    !Number.isFinite(Number(location.lng)) ||
+                    Number(location.lat) < -90 ||
+                    Number(location.lat) > 90 ||
+                    Number(location.lng) < -180 ||
+                    Number(location.lng) > 180
+                ) {
                     return socket.emit("error", {
-                        message: "Invalid location data",
+                        message: "Invalid captain location data",
                     });
                 }
 
-                // 1. Update captain location in MongoDB
+                // 1. Always update captain's GPS location
                 await captainModel.findByIdAndUpdate(captainId, {
                     location: {
                         type: "Point",
-                        coordinates: [location.lng, location.lat],
+                        coordinates: [
+                            Number(location.lng),
+                            Number(location.lat),
+                        ],
                     },
                 });
 
-                // 2. Find captain's accepted or ongoing ride
+
+
+                // 2. No active ride means no passenger notification is needed
+                if (!rideId) return;
+
+                // 3. Find captain's accepted or ongoing ride
                 const activeRide = await rideModel.findOne({
                     _id: rideId,
                     captainId,
                     status: { $in: ["accepted", "ongoing"] },
                 }).select("userId captainId status");
 
-                // 3. Send location only to the assigned passenger
-                if (activeRide) {
-                    const passenger = await userModel
-                        .findById(activeRide.userId)
-                        .select("socketId");
-                    console.log("Active ride found:", activeRide._id);
-                    console.log("Passenger socket ID:", passenger?.socketId);
+                if (!activeRide) return;
 
-                    if (passenger?.socketId) {
-                        io.to(passenger.socketId).emit("captain-location-updated", {
-                            rideId: activeRide._id,
-                            captainId,
-                            location: {
-                                lat: Number(location.lat),
-                                lng: Number(location.lng),
-                            },
-                        });
-                    }
+                // 4. Send location to assigned passenger
+                const passenger = await userModel
+                    .findById(activeRide.userId)
+                    .select("socketId");
 
-                    else {
-                        console.log("Passenger socket not connected or socketId missing");
-                    }
+                if (passenger?.socketId) {
+                    io.to(passenger.socketId).emit("captain-location-updated", {
+                        rideId: activeRide._id,
+                        captainId,
+                        location: {
+                            lat: Number(location.lat),
+                            lng: Number(location.lng),
+                        },
+                    });
+                } else {
+                    console.log("Passenger socket not connected or socketId missing");
                 }
 
-                console.log("Captain location updated:", location);
             } catch (err) {
                 console.error("Captain location update error:", err);
 
@@ -94,6 +106,7 @@ function initializeSocket(server) {
         });
 
 
+
         socket.on("update-location-user", async (data) => {
             try {
                 const { userId, rideId, location } = data;
@@ -102,8 +115,12 @@ function initializeSocket(server) {
                     !userId ||
                     !rideId ||
                     !location ||
-                    location.lat == null ||
-                    location.lng == null
+                    !Number.isFinite(Number(location.lat)) ||
+                    !Number.isFinite(Number(location.lng)) ||
+                    Number(location.lat) < -90 ||
+                    Number(location.lat) > 90 ||
+                    Number(location.lng) < -180 ||
+                    Number(location.lng) > 180
                 ) {
                     return socket.emit("error", {
                         message: "Invalid passenger location data",

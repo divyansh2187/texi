@@ -203,6 +203,7 @@ const Homepage = () => {
 
       setRideEstimate(estimate);
       setvehicalpanel(true);
+      console.log("Vehicle panel should open:", true);
       setpanelOpen(false);
     } catch (err) {
       setError(err.response?.data?.message || "Unable to calculate ride estimate.");

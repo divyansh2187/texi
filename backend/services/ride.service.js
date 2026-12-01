@@ -109,17 +109,24 @@ module.exports.createRide = async ({
         let captains = [];
 
         try {
-            captains = await mapService.getCaptainInRadius(
+            const nearbyCaptains = await mapService.getCaptainInRadius(
                 Number(pickupCoordinates.lat),
                 Number(pickupCoordinates.lng),
                 5,
             );
 
-            captains = captains.filter(
-                captain => captain.vehicle.vehicleType === vehicleType
+
+
+
+
+            captains = nearbyCaptains.filter(
+                captain => captain.vehicle?.vehicleType === vehicleType
             );
+
+
+
         } catch (err) {
-            console.error("Captain search failed:", err.message);
+            console.error("Captain search failed:", err);
         }
 
         const ride = await rideModel
@@ -129,11 +136,21 @@ module.exports.createRide = async ({
         delete ride.otp;
 
         captains.forEach((captain) => {
-            sendMessageToSocketID(
-                captain.socketId,
-                "new-ride",
-                ride
-            );
+            if (!captain.socketId) return;
+
+            try {
+                sendMessageToSocketID(
+                    captain.socketId,
+                    "new-ride",
+                    ride
+                );
+            } catch (error) {
+                console.error(
+                    "Failed to notify captain:",
+                    captain._id,
+                    error.message
+                );
+            }
         });
 
         return {
@@ -142,7 +159,7 @@ module.exports.createRide = async ({
         };
 
     } catch (error) {
-        throw new Error(`Failed to create ride: ${error.message}`);
+        throw error;
     }
 };
 
@@ -150,13 +167,18 @@ module.exports.createRide = async ({
 module.exports.confirmRide = async (rideId, captainId) => {
     try {
         const ride = await rideModel
-            .findByIdAndUpdate(
-                rideId,
+            .findOneAndUpdate(
                 {
-                    status: "accepted",
-                    captainId: captainId,
+                    _id: rideId,
+                    status: "pending"
                 },
-                { new: true }
+                {
+                    $set: {
+                        status: "accepted",
+                        captainId: captainId
+                    }
+                },
+                { returnDocument: "after" }
             )
             .select("+otp")
             .populate("userId", "fullname email socketId")
@@ -166,8 +188,8 @@ module.exports.confirmRide = async (rideId, captainId) => {
             );
 
         if (!ride) {
-            const error = new Error("Ride not found");
-            error.statusCode = 404;
+            const error = new Error("Ride not found or no longer available");
+            error.statusCode = 409;
             throw error;
         }
 
@@ -236,7 +258,7 @@ module.exports.startRide = async (rideId, captainId, otp) => {
                 },
             },
             {
-                new: true,
+                returnDocument: "after",
             }
         )
             .populate("userId", "fullname email socketId")
@@ -284,7 +306,7 @@ module.exports.completeRide = async (rideId, captainId) => {
             },
         },
         {
-            new: true,
+            returnDocument: "after",
         }
     )
         .populate("userId", "fullname email socketId")

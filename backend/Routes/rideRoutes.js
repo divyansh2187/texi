@@ -1,23 +1,39 @@
 const express = require('express');
 const router = express.Router();
-const {body , param} = require('express-validator');
+const { body, param } = require('express-validator');
 const rideController = require('../Controllers/ride.controller');
-const {authUser , authCaptain } = require('../middlewares/auth.middleware');
+const { authUser, authCaptain } = require('../middlewares/auth.middleware');
 
 
- 
 
-router.post('/create',
+router.post(
+    '/create',
     authUser,
-    body('pickup').isString().isLength({ min: 3 }).withMessage('invalid pickup location'),
-    body('destination').isString().isLength({ min: 3 }).withMessage('Invalid destination'),
-    body('vehicleType').isIn(['auto', 'car', 'motorcycle']).withMessage('Invalid vehicle type'),
+
+    body('pickup')
+        .trim()
+        .notEmpty()
+        .withMessage('Pickup location is required')
+        .isLength({ min: 3 })
+        .withMessage('Pickup location must be at least 3 characters'),
+
+    body('destination')
+        .trim()
+        .notEmpty()
+        .withMessage('Destination is required')
+        .isLength({ min: 3 })
+        .withMessage('Destination must be at least 3 characters'),
+
+    body('vehicleType')
+        .isIn(['auto', 'car', 'motorcycle'])
+        .withMessage('Invalid vehicle type'),
+
     rideController.createRide
-)
+);
 
 router.post('/:rideId/confirm', authCaptain,
     param("rideId").isMongoId().withMessage('Invalid ride ID'),
-     rideController.confirmRide,
+    rideController.confirmRide,
 )
 
 router.post(
@@ -44,4 +60,4 @@ router.post(
 
 
 
- module.exports = router;
+module.exports = router;
