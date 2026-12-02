@@ -64,7 +64,7 @@ const Homepage = () => {
 
   const { user: User, setUser } = useContext(UserDataContext);
   const navigate = useNavigate();
-  const { sendMessage, receiveMessage } = useContext(SocketContext);
+ const { socket, sendMessage, receiveMessage } = useContext(SocketContext);
 
   const handleLogout = async () => {
     try {
@@ -358,16 +358,30 @@ const Homepage = () => {
   }, []);
 
   // Join passenger socket room
-  useEffect(() => {
+ // Join passenger socket room and handle reconnection
+useEffect(() => {
     if (!User?._id) return;
 
-    console.log("Joining socket:", User._id);
+    const joinPassengerRoom = () => {
+        socket.emit("joinRoom", {
+            userId: User._id,
+            userType: "user",
+        });
+    };
 
-    sendMessage("joinRoom", {
-      userId: User._id,
-      userType: "user",
-    });
-  }, [User, sendMessage]);
+    // Join whenever the socket connects or reconnects
+    socket.on("connect", joinPassengerRoom);
+
+    // Join immediately if already connected
+    if (socket.connected) {
+        joinPassengerRoom();
+    }
+
+    // Cleanup
+    return () => {
+        socket.off("connect", joinPassengerRoom);
+    };
+}, [User?._id, socket]);
 
   // Share passenger live GPS with assigned captain
   useEffect(() => {
