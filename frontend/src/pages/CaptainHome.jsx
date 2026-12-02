@@ -30,7 +30,7 @@ import { logoutCaptain } from "../api/captainApi";
 
 const CaptainHome = () => {
   const { captain } = useContext(CaptainDataContext);
-  const { sendMessage, receiveMessage } = useContext(SocketContext);
+  const { socket, sendMessage, receiveMessage } = useContext(SocketContext);
 
   const navigate = useNavigate();
 
@@ -123,10 +123,18 @@ const CaptainHome = () => {
 
     console.log("Captain ID:", captain._id);
 
-    sendMessage("joinRoom", {
-      userId: captain._id,
-      userType: "captain",
-    });
+    const joinCaptainRoom = () => {
+      socket.emit("joinRoom", {
+        userId: captain._id,
+        userType: "captain",
+      });
+    };
+
+    socket.on("connect", joinCaptainRoom);
+
+    if (socket.connected) {
+      joinCaptainRoom();
+    }
 
     if (!navigator.geolocation) {
       console.error("Geolocation is not supported");
@@ -162,9 +170,10 @@ const CaptainHome = () => {
     );
 
     return () => {
+      socket.off("connect", joinCaptainRoom);
       navigator.geolocation.clearWatch(watchId);
     };
-  }, [captain?._id, sendMessage]);
+  }, [captain?._id, socket, sendMessage]);
 
   // RECEIVE NEW RIDE
   useEffect(() => {
