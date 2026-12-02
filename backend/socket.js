@@ -152,10 +152,7 @@ function initializeSocket(server) {
                             lng: Number(location.lng),
                         },
                     });
-
-                    console.log("Passenger location sent to captain:", location);
                 }
-
             } catch (err) {
                 console.error("Passenger location update error:", err);
 

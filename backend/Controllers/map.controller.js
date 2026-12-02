@@ -2,124 +2,151 @@ const mapService = require("../services/map.service");
 const fareService = require("../services/fare.service");
 
 
+
 const getCoordinates = async (req, res) => {
     try {
         const { address } = req.query;
 
         const coordinates = await mapService.getAddressCoordinates(address);
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
             data: coordinates,
         });
     } catch (error) {
-        res.status(400).json({
+        console.error("Get coordinates error:", error);
+
+        return res.status(error.statusCode || 502).json({
             success: false,
-            message: error.message,
+            message: error.statusCode
+                ? error.message
+                : "Unable to fetch coordinates. Please try again later.",
         });
     }
 };
+
+
 
 const getDistanceAndTime = async (req, res) => {
     try {
         const { origin, destination } = req.query;
 
-        if (!origin || !destination) {
-            return res.status(400).json({
-                success: false,
-                message: "Origin and destination are required",
-            });
-        }
-        const result = await mapService.getDistanceAndTimeService(origin, destination);
+        const result = await mapService.getDistanceAndTimeService(
+            origin,
+            destination
+        );
 
-        const fare = await fareService.calculateFare(result.distance.kilometers, result.duration.minutes);
+        const fare = await fareService.calculateFare(
+            result.distance.kilometers,
+            result.duration.minutes
+        );
+
         return res.status(200).json({
             success: true,
             data: { ...result, fare },
         });
-        } catch (error) {
-        return res.status(400).json({
+    } catch (error) {
+        console.error("Get distance and time error:", error);
+
+        return res.status(error.statusCode || 502).json({
             success: false,
-            message: error.message,
+            message: error.statusCode
+                ? error.message
+                : "Unable to calculate distance and time. Please try again later.",
         });
     }
 };
 
-const getAddressSuggestions = async(req , res)=>{
-    try{
+
+
+
+const getAddressSuggestions = async (req, res) => {
+    try {
         const { input } = req.query;
-        if(!input || !input.trim()){
-            return res.status(400).json({
-                success: false,
-                message: "Input parameter is required"
-            });
-        }        
-        const suggestions = await mapService.getAddressSuggestions(input);
+
+        const suggestions = await mapService.getAddressSuggestions(
+            input.trim()
+        );
+
         return res.status(200).json({
             success: true,
-            data:suggestions
-        })
+            data: suggestions,
+        });
+    } catch (error) {
+        console.error("Address suggestions error:", error);
 
-    }catch(error){
-        return res.status(400).json({
+        return res.status(error.statusCode || 502).json({
             success: false,
-            message: error.message
+            message: error.statusCode
+                ? error.message
+                : "Unable to fetch address suggestions. Please try again later.",
         });
     }
-}
+};
+
+
+
 
 const reverseGeocode = async (req, res) => {
     try {
         const { lat, lng } = req.query;
-        if (!lat || !lng) {
-            return res.status(400).json({
-                success: false,
-                message: "Latitude and longitude are required",
 
-            });
-        }
-        const address = await mapService.reverseGeocode(lat, lng);
+        const address = await mapService.reverseGeocode(
+            Number(lat),
+            Number(lng)
+        );
 
         return res.status(200).json({
             success: true,
-            data: address
+            data: address,
         });
     } catch (error) {
-        return res.status(400).json({
+        console.error("Reverse geocode error:", error);
+
+        return res.status(error.statusCode || 502).json({
             success: false,
-            message: error.message
+            message: error.statusCode
+                ? error.message
+                : "Unable to find the address for these coordinates. Please try again later.",
         });
     }
-}
+};
+
+
 
 
 const getCaptainRoute = async (req, res) => {
-  try {
-    const {
-      originLat,
-      originLng,
-      destinationLat,
-      destinationLng,
-    } = req.query;
+    try {
+        const {
+            originLat,
+            originLng,
+            destinationLat,
+            destinationLng,
+        } = req.query;
 
-    const result = await mapService.getRouteBetweenCoordinates(
-      Number(originLat),
-      Number(originLng),
-      Number(destinationLat),
-      Number(destinationLng)
-    );
+        const result = await mapService.getRouteBetweenCoordinates(
+            Number(originLat),
+            Number(originLng),
+            Number(destinationLat),
+            Number(destinationLng)
+        );
 
-    return res.status(200).json({
-      success: true,
-      data: result,
-    });
-  } catch (error) {
-    return res.status(400).json({
-      success: false,
-      message: error.message,
-    });
-  }
+        return res.status(200).json({
+            success: true,
+            data: result,
+        });
+    } catch (error) {
+        console.error("Get captain route error:", error);
+
+        return res.status(error.statusCode || 502).json({
+            success: false,
+            message: error.statusCode
+                ? error.message
+                : "Unable to calculate the captain route. Please try again later.",
+        });
+    }
 };
+
 
 
 
