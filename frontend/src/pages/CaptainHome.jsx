@@ -56,6 +56,8 @@ const CaptainHome = () => {
   const [ride, setride] = useState(null);
   const [currentLocation, setCurrentLocation] = useState(null);
 
+  const [confirmRideError, setConfirmRideError] = useState("");
+
   // REFS
   const ridePOPref = useRef(null);
   const pickupPOPref = useRef(null);
@@ -64,13 +66,13 @@ const CaptainHome = () => {
   // CONFIRM RIDE
   const confirmRide = async (rideId) => {
     try {
-      const response = await confirmRideAPI(rideId);
-      console.log("FULL RESPONSE:", response);
+      setConfirmRideError("");
 
+      const response = await confirmRideAPI(rideId);
       const confirmedRide = response?.data;
 
       if (!confirmedRide?._id) {
-        console.error("Invalid confirmed ride:", confirmedRide);
+        setConfirmRideError("Unable to confirm this ride. Please try again.");
         return;
       }
 
@@ -81,6 +83,11 @@ const CaptainHome = () => {
       });
     } catch (error) {
       console.error("Error confirming ride:", error);
+
+      setConfirmRideError(
+        error.response?.data?.message ||
+        "Unable to accept this ride. Please try again."
+      );
     }
   };
 
@@ -478,6 +485,26 @@ const CaptainHome = () => {
           </button>
         </div>
       </div>
+
+
+      {confirmRideError && (
+        <div
+          role="alert"
+          className="fixed top-5 left-1/2 -translate-x-1/2 z-[2000] w-[90%] max-w-md bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl shadow-lg flex items-center justify-between gap-3"
+        >
+          <p className="text-sm font-medium">{confirmRideError}</p>
+
+          <button
+            onClick={() => setConfirmRideError("")}
+            className="font-bold text-lg"
+            aria-label="Dismiss error"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+
 
       {/* =========================================
           NEW RIDE POPUP

@@ -53,6 +53,9 @@ const Homepage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const [creatingRide, setCreatingRide] = useState(false);
+  const creatingRideRef = useRef(false);
+
   const [Ride, setRide] = useState(null);
   const [rideStage, setRideStage] = useState("searching");
 
@@ -64,7 +67,7 @@ const Homepage = () => {
 
   const { user: User, setUser } = useContext(UserDataContext);
   const navigate = useNavigate();
- const { socket, sendMessage, receiveMessage } = useContext(SocketContext);
+  const { socket, sendMessage, receiveMessage } = useContext(SocketContext);
 
   const handleLogout = async () => {
     try {
@@ -213,48 +216,65 @@ const Homepage = () => {
   };
 
   // Create ride
+  // Create ride
   const handleCreateRide = async () => {
+
+    if (creatingRideRef.current) return;
+
+    if (!currentLocation) {
+      setError("Your GPS location is not available. Please allow location access.");
+      return;
+    }
+
+    const destinationCoords = rideEstimate?.data?.destinationCoordinates;
+
+    if (
+      !destinationCoords ||
+      !Number.isFinite(Number(destinationCoords.lat)) ||
+      !Number.isFinite(Number(destinationCoords.lng))
+    ) {
+      setError("Destination coordinates are unavailable. Please search again.");
+      return;
+    }
+
+    const rideData = {
+      pickup,
+      pickupCoordinates: {
+        lat: currentLocation.lat,
+        lng: currentLocation.lng,
+      },
+      destination,
+      destinationCoordinates: {
+        lat: Number(destinationCoords.lat),
+        lng: Number(destinationCoords.lng),
+      },
+      vehicleType: selectedVehicle,
+      fare: rideEstimate?.data?.fare?.[selectedVehicle] || 0,
+    };
+
     try {
-      if (!currentLocation) {
-        setError("Your GPS location is not available. Please allow location access.");
-        return;
-      }
-
-      const destinationCoords = rideEstimate?.data?.destinationCoordinates;
-
-      if (
-        !destinationCoords ||
-        !Number.isFinite(Number(destinationCoords.lat)) ||
-        !Number.isFinite(Number(destinationCoords.lng))
-      ) {
-        setError("Destination coordinates are unavailable. Please search again.");
-        return;
-      }
-
-      const rideData = {
-        pickup,
-        pickupCoordinates: {
-          lat: currentLocation.lat,
-          lng: currentLocation.lng,
-        },
-        destination,
-        destinationCoordinates: {
-          lat: Number(destinationCoords.lat),
-          lng: Number(destinationCoords.lng),
-        },
-        vehicleType: selectedVehicle,
-        fare: rideEstimate?.data?.fare?.[selectedVehicle] || 0,
-      };
-
-      console.log("Sending ride data:", rideData);
+      creatingRideRef.current = true;
+      setCreatingRide(true);
+      setError(null);
 
       const result = await createRide(rideData);
 
-      console.log("Ride created successfully:", result);
+      setLookingForDriver(true);
       setError(null);
     } catch (err) {
-      console.error("Create ride error:", err.response?.data || err);
-      setError(err.response?.data?.message || "Failed to create ride");
+      console.error("Create ride error:", err);
+
+      if (!err.response) {
+        setError("Unable to connect to the server. Check your internet connection and try again.");
+      } else {
+        setError(
+          err.response.data?.message ||
+          "Unable to create your ride. Please try again."
+        );
+      }
+    } finally {
+      creatingRideRef.current = false;
+      setCreatingRide(false);
     }
   };
 
@@ -358,15 +378,15 @@ const Homepage = () => {
   }, []);
 
   // Join passenger socket room
- // Join passenger socket room and handle reconnection
-useEffect(() => {
+  // Join passenger socket room and handle reconnection
+  useEffect(() => {
     if (!User?._id) return;
 
     const joinPassengerRoom = () => {
-        socket.emit("joinRoom", {
-            userId: User._id,
-            userType: "user",
-        });
+      socket.emit("joinRoom", {
+        userId: User._id,
+        userType: "user",
+      });
     };
 
     // Join whenever the socket connects or reconnects
@@ -374,14 +394,14 @@ useEffect(() => {
 
     // Join immediately if already connected
     if (socket.connected) {
-        joinPassengerRoom();
+      joinPassengerRoom();
     }
 
     // Cleanup
     return () => {
-        socket.off("connect", joinPassengerRoom);
+      socket.off("connect", joinPassengerRoom);
     };
-}, [User?._id, socket]);
+  }, [User?._id, socket]);
 
   // Share passenger live GPS with assigned captain
   useEffect(() => {
@@ -656,6 +676,7 @@ useEffect(() => {
                     setLookingForDriver={setLookingForDriver}
                     pickup={pickup}
                     destination={destination}
+                    creatingRide={creatingRide}
                     rideEstimate={rideEstimate}
                     handleCreateRide={handleCreateRide}
                     setvehicalpanel={setvehicalpanel}
@@ -697,8 +718,8 @@ useEffect(() => {
                             setvehicalpanel(false);
                           }}
                           className={`w-full flex items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${isSelected
-                              ? "border-amber-400 bg-amber-50 shadow-sm"
-                              : "border-gray-200 bg-white hover:border-gray-400"
+                            ? "border-amber-400 bg-amber-50 shadow-sm"
+                            : "border-gray-200 bg-white hover:border-gray-400"
                             }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -939,8 +960,8 @@ useEffect(() => {
                       setpanelOpen(false);
                     }}
                     className={`bg-amber-700 text-white p-3 rounded-lg w-full mt-2 ${loading
-                        ? "cursor-not-allowed opacity-50"
-                        : "hover:bg-amber-800 transition-all duration-300"
+                      ? "cursor-not-allowed opacity-50"
+                      : "hover:bg-amber-800 transition-all duration-300"
                       }`}
                   >
                     {loading ? "Finding..." : "Find a Ride"}
@@ -985,6 +1006,7 @@ useEffect(() => {
           >
             <ConfirmRide
               setConfirmRide={setConfirmRide1}
+              creatingRide={creatingRide}
               selectedVehicle={selectedVehicle}
               setLookingForDriver={setLookingForDriver}
               pickup={pickup}

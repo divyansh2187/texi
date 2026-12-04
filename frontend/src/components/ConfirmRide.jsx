@@ -9,6 +9,7 @@ import {
 const ConfirmRide = ({
   setConfirmRide,
   selectedVehicle,
+  creatingRide,
   pickup,
   destination,
   rideEstimate,
@@ -126,13 +127,15 @@ const ConfirmRide = ({
 
       {/* Confirm Button */}
       <button
-        onClick={() => {
-          setLookingForDriver(true);
-          handleCreateRide();
-        }}
-        className="w-full mt-4 bg-green-500 text-white py-4 rounded-2xl text-lg font-semibold hover:bg-green-600 transition-all duration-300 md:py-3 md:text-base"
+        type="button"
+        onClick={handleCreateRide}
+        disabled={creatingRide}
+        className={`w-full mt-4 bg-green-500 text-white py-4 rounded-2xl text-lg font-semibold transition-all duration-300 md:py-3 md:text-base ${creatingRide
+            ? "opacity-60 cursor-not-allowed"
+            : "hover:bg-green-600"
+          }`}
       >
-        Confirm Booking
+        {creatingRide ? "Creating your ride..." : "Confirm Booking"}
       </button>
     </div>
   );

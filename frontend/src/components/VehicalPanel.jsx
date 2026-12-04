@@ -32,10 +32,11 @@ const formatDuration = (minutes) => {
 
 
   return (
-    <div
-      ref={vehicalpanelref}
-      className="w-full fixed bottom-0 left-0 z-20 bg-white rounded-t-3xl px-3 py-6 shadow-2xl"
-    >
+   <div
+  ref={vehicalpanelref}
+  style={{ transform: "translateY(100%)" }}
+  className="w-full fixed bottom-0 left-0 z-20 bg-white rounded-t-3xl px-3 py-6 shadow-2xl"
+>
       {/* Top Area */}
       <div className="relative mb-6 bg-amber-200 flex justify-between items-center px-5 py-4 rounded-2xl">
         <h1 className="text-2xl font-bold text-gray-900">

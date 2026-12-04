@@ -39,7 +39,6 @@ module.exports.authUser = async (req, res, next) => {
       token,
       process.env.JWT_SECRET
     );
-
     // ROLE CHECK
     if (decoded.role !== "user") {
 
