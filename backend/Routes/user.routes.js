@@ -3,9 +3,12 @@ const router = express.Router();
 const { body } = require("express-validator");
 const userController = require("../Controllers/user.controller");
 const authMiddleware = require('../middlewares/auth.middleware')
+const {
+    loginLimiter,
+    registerLimiter
+} = require("../middlewares/rateLimit.middleware");
 
-
-router.post("/register", [
+router.post("/register", registerLimiter, [
     body("email")
         .trim()
         .isEmail()
@@ -25,7 +28,7 @@ router.post("/register", [
 ], userController.registerUser);
 
 
-router.post("/login", [
+router.post("/login", loginLimiter, [
     body("email")
         .trim()
         .isEmail()

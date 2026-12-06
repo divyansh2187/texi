@@ -2,6 +2,23 @@
 const dotenv = require("dotenv");
 dotenv.config();
 
+const requiredEnvVariables = [
+    "DB_CONNECT",
+    "JWT_SECRET"
+];
+
+const missingEnvVariables = requiredEnvVariables.filter(
+    (variable) => !process.env[variable]
+);
+
+if (missingEnvVariables.length > 0) {
+    console.error(
+        `Missing required environment variables: ${missingEnvVariables.join(", ")}`
+    );
+
+    process.exit(1);
+}
+
 const http = require("http");
 const mongoose = require("mongoose");
 const app = require("./app");

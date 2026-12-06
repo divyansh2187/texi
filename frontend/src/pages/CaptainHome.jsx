@@ -23,30 +23,35 @@ import RideMap from "../components/RideMap";
 import { CaptainDataContext } from "../context/CaptainContext";
 import { SocketContext } from "../context/SocketContext";
 
+
 // API
 import { confirmRide as confirmRideAPI } from "../api/ride.api";
 import { logoutCaptain } from "../api/captainApi";
 
 
 const CaptainHome = () => {
-  const { captain } = useContext(CaptainDataContext);
-  const { socket, sendMessage, receiveMessage } = useContext(SocketContext);
+const { captain, setCaptain } = useContext(CaptainDataContext);
+  const { socket, sendMessage, receiveMessage , disconnectSocket} = useContext(SocketContext);
 
   const navigate = useNavigate();
 
 
   const handleLogout = async () => {
-    try {
-      await logoutCaptain();
-      navigate("/login", { replace: true });
-    } catch (err) {
-      console.error("Captain logout error:", err);
-      alert(
-        err.response?.data?.message ||
-        "Unable to log out. Please try again."
-      );
-    }
-  };
+  try {
+    await logoutCaptain();
+
+    disconnectSocket();
+    setCaptain(null);
+
+    navigate("/login", { replace: true });
+  } catch (err) {
+    console.error("Captain logout error:", err);
+    alert(
+      err.response?.data?.message ||
+      "Unable to log out. Please try again."
+    );
+  }
+};
 
   // STATE
   const [ridePOPup, setridePOPup] = useState(false);

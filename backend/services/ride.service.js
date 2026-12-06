@@ -3,6 +3,8 @@ const mapService = require("../services/map.service");
 const crypto = require("crypto");
 const { sendMessageToSocketID } = require("../socket");
 const userModel = require("../models/UserModel");
+const mongoose = require("mongoose");
+const captainModel = require("../models/CaptianModel");
 
 
 const fareRates = {
@@ -164,10 +166,38 @@ module.exports.createRide = async ({
 };
 
 
+
 module.exports.confirmRide = async (rideId, captainId) => {
+    const session = await mongoose.startSession();
+
     try {
-        const ride = await rideModel
-            .findOneAndUpdate(
+        await session.withTransaction(async () => {
+            // Atomically reserve this captain
+            const captain = await captainModel.findOneAndUpdate(
+                {
+                    _id: captainId,
+                    status: "active",
+                    activeRideId: null
+                },
+                {
+                    $set: { activeRideId: rideId }
+                },
+                {
+                    returnDocument: "after",
+                    session
+                }
+            );
+
+            if (!captain) {
+                const error = new Error(
+                    "Captain is unavailable or already has an active ride"
+                );
+                error.statusCode = 409;
+                throw error;
+            }
+
+            // Accept the ride only if it is still pending
+            const updatedRide = await rideModel.findOneAndUpdate(
                 {
                     _id: rideId,
                     status: "pending"
@@ -178,8 +208,24 @@ module.exports.confirmRide = async (rideId, captainId) => {
                         captainId: captainId
                     }
                 },
-                { returnDocument: "after" }
-            )
+                {
+                    returnDocument: "after",
+                    session
+                }
+            );
+
+            if (!updatedRide) {
+                const error = new Error(
+                    "Ride not found or no longer available"
+                );
+                error.statusCode = 409;
+                throw error;
+            }
+        });
+
+        // Fetch ride details after the transaction commits
+        const ride = await rideModel
+            .findById(rideId)
             .select("+otp")
             .populate("userId", "fullname email socketId")
             .populate(
@@ -188,14 +234,12 @@ module.exports.confirmRide = async (rideId, captainId) => {
             );
 
         if (!ride) {
-            const error = new Error("Ride not found or no longer available");
-            error.statusCode = 409;
-            throw error;
+            throw new Error("Accepted ride could not be retrieved");
         }
 
         const rideData = ride.toObject();
 
-        // Send OTP to passenger through their socket
+        // Send OTP to passenger
         if (rideData.userId?.socketId) {
             sendMessageToSocketID(
                 rideData.userId.socketId,
@@ -204,15 +248,18 @@ module.exports.confirmRide = async (rideId, captainId) => {
             );
         }
 
-        // Never return the passenger's OTP to the captain
+        // Never expose passenger OTP to captain
         delete rideData.otp;
 
         return rideData;
 
     } catch (error) {
         throw error;
+    } finally {
+        await session.endSession();
     }
 };
+
 
 
 module.exports.startRide = async (rideId, captainId, otp) => {
@@ -292,46 +339,74 @@ module.exports.startRide = async (rideId, captainId, otp) => {
 };
 
 
+
+
 module.exports.completeRide = async (rideId, captainId) => {
-    const ride = await rideModel.findOneAndUpdate(
-        {
-            _id: rideId,
-            captainId: captainId,
-            status: "ongoing",
-        },
-        {
-            $set: {
-                status: "completed",
-                completedAt: new Date(),
-            },
-        },
-        {
-            returnDocument: "after",
+    const session = await mongoose.startSession();
+
+    try {
+        let rideData;
+
+        await session.withTransaction(async () => {
+            const ride = await rideModel.findOneAndUpdate(
+                {
+                    _id: rideId,
+                    captainId: captainId,
+                    status: "ongoing",
+                },
+                {
+                    $set: {
+                        status: "completed",
+                        completedAt: new Date(),
+                    },
+                },
+                {
+                    returnDocument: "after",
+                    session,
+                }
+            )
+                .populate("userId", "fullname email socketId")
+                .populate("captainId", "fullname email vehicle");
+
+            if (!ride) {
+                const error = new Error(
+                    "Ride not found, not assigned to you, or not ongoing"
+                );
+                error.statusCode = 400;
+                throw error;
+            }
+
+            // Release the captain's active ride slot
+            await captainModel.updateOne(
+                {
+                    _id: captainId,
+                    activeRideId: rideId,
+                },
+                {
+                    $set: {
+                        activeRideId: null,
+                    },
+                },
+                { session }
+            );
+
+            rideData = ride.toObject();
+        });
+
+        // Notify passenger after successful transaction
+        if (rideData.userId?.socketId) {
+            sendMessageToSocketID(
+                rideData.userId.socketId,
+                "ride-completed",
+                { ride: rideData }
+            );
         }
-    )
-        .populate("userId", "fullname email socketId")
-        .populate("captainId", "fullname email vehicle");
 
-    if (!ride) {
-        const error = new Error(
-            "Ride not found, not assigned to you, or not ongoing"
-        );
-        error.statusCode = 400;
-        throw error;
+        return rideData;
+
+    } finally {
+        await session.endSession();
     }
-
-    const rideData = ride.toObject();
-
-    // Notify passenger
-    if (rideData.userId?.socketId) {
-        sendMessageToSocketID(
-            rideData.userId.socketId,
-            "ride-completed",
-            { ride: rideData }
-        );
-    }
-
-    return rideData;
 };
 
 

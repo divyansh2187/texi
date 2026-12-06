@@ -3,7 +3,10 @@ dotenv.config();
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
 const app = express();
+app.use(helmet());
+
 
 
 const userRoutes = require('./Routes/user.routes');
@@ -17,7 +20,6 @@ const rideRoutes = require("./Routes/rideRoutes");
 
 const allowedOrigins = [
     "http://localhost:5173",
-    "https://kcfkz06n-5173.inc1.devtunnels.ms",
     process.env.FRONTEND_URL
 ].filter(Boolean);
 
@@ -33,7 +35,7 @@ app.use(cors({
 }));
 
 
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
 app.use(cookieParser());
 
 app.get('/', (req, res) => {

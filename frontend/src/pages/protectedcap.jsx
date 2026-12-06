@@ -3,10 +3,11 @@ import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axiosInstance";
 import { useContext } from "react";
 import { CaptainDataContext } from "../context/CaptainContext";
-
+import { SocketContext } from "../context/SocketContext";
 
 const CaptainProtected = ({ children }) => {
   const { setCaptain } = useContext(CaptainDataContext);
+  const { connectSocket } = useContext(SocketContext);
 
   const [auth, setAuth] = useState(null);
 
@@ -18,6 +19,7 @@ const CaptainProtected = ({ children }) => {
 
         const response = await axiosInstance.get("/captain/auth-check");
         setCaptain(response.data.captain);  
+        connectSocket();
         setAuth(true);
 
       } catch (err) {
@@ -30,7 +32,7 @@ const CaptainProtected = ({ children }) => {
 
     checkCaptainAuth();
 
-  }, []);
+  }, [connectSocket, setCaptain]);
 
   // While checking authentication
   if (auth === null) {

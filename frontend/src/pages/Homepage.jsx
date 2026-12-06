@@ -67,23 +67,24 @@ const Homepage = () => {
 
   const { user: User, setUser } = useContext(UserDataContext);
   const navigate = useNavigate();
-  const { socket, sendMessage, receiveMessage } = useContext(SocketContext);
+  const { socket, sendMessage, receiveMessage , disconnectSocket} = useContext(SocketContext);
 
-  const handleLogout = async () => {
-    try {
-      await logoutUser();
+const handleLogout = async () => {
+  try {
+    await logoutUser();
 
-      setUser(null);
+    disconnectSocket();
+    setUser(null);
 
-      navigate("/login", { replace: true });
-    } catch (err) {
-      console.error("Logout error:", err);
+    navigate("/login", { replace: true });
+  } catch (err) {
+    console.error("Logout error:", err);
 
-      setError(
-        err.response?.data?.message || "Unable to log out. Please try again."
-      );
-    }
-  };
+    setError(
+      err.response?.data?.message || "Unable to log out. Please try again."
+    );
+  }
+};
 
   // Main search panel animation - mobile
   useGSAP(() => {

@@ -2,7 +2,8 @@ const userModel = require("../models/UserModel");
 const userService = require("../services/user.service");
 const { validationResult } = require("express-validator");
 const blacklistTokenModel = require("../models/blacklistToken.model");
-
+const jwt = require("jsonwebtoken");
+const cookieOptions = require("../cookieOptions");
 
 module.exports.registerUser = async (req, res, next) => {
   try {
@@ -47,9 +48,7 @@ module.exports.registerUser = async (req, res, next) => {
     return res
       .status(201)
       .cookie("token", token, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
+        ...cookieOptions,
         maxAge: 7 * 24 * 60 * 60 * 1000
       })
       .json({
@@ -102,9 +101,7 @@ module.exports.loginUser = async (req, res, next) => {
     return res
       .status(200)
       .cookie("token", token, {
-        httpOnly: true,
-        secure: true,
-        sameSite: "none",
+        ...cookieOptions,
         maxAge: 7 * 24 * 60 * 60 * 1000
       })
       .json({
@@ -124,28 +121,31 @@ module.exports.GetUserProfile = async (req, res, next) => {
 
 
 
+
 module.exports.logoutUser = async (req, res, next) => {
   try {
     const token =
       req.cookies?.token ||
       req.headers.authorization?.split(" ")[1];
 
-    // Blacklist the token only if one exists
     if (token) {
-      const alreadyBlacklisted = await blacklistTokenModel.findOne({ token });
+      const decoded = jwt.verify(
+        token,
+        process.env.JWT_SECRET
+      );
+
+      const alreadyBlacklisted =
+        await blacklistTokenModel.findOne({ token });
 
       if (!alreadyBlacklisted) {
-        await blacklistTokenModel.create({ token });
+        await blacklistTokenModel.create({
+          token,
+          expiresAt: new Date(decoded.exp * 1000)
+        });
       }
     }
 
-    // Clear authentication cookie
-    res.clearCookie("token", {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-      path: "/"
-    });
+   res.clearCookie("token", cookieOptions);
 
     return res.status(200).json({
       status: "success",

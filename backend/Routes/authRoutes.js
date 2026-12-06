@@ -43,7 +43,9 @@ router.get("/check", async (req, res) => {
                 });
             }
 
-            const user = await userModel.findById(decoded.id);
+            const user = await userModel
+                .findById(decoded.id)
+                .select("-password");
 
             if (!user) {
                 return res.status(401).json({
@@ -68,7 +70,9 @@ router.get("/check", async (req, res) => {
                 });
             }
 
-            const captain = await captainModel.findById(decoded._id);
+            const captain = await captainModel
+                .findById(decoded._id)
+                .select("-password");
 
             if (!captain) {
                 return res.status(401).json({

@@ -4,15 +4,40 @@ const jwt = require("jsonwebtoken");
 const captainModel = require("../models/CaptianModel");
 
 
+function getToken(req) {
+    const cookieToken = req.cookies?.token;
+
+    if (cookieToken) {
+        return cookieToken;
+    }
+
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader) {
+        return null;
+    }
+
+    const [scheme, token, ...extra] = authHeader.trim().split(/\s+/);
+
+    if (
+        scheme?.toLowerCase() !== "bearer" ||
+        !token ||
+        extra.length > 0
+    ) {
+        return null;
+    }
+
+    return token;
+}
+
+
 // ================= USER AUTH =================
 
 module.exports.authUser = async (req, res, next) => {
 
   try {
 
-    const token =
-      req.cookies.token ||
-      req.headers.authorization?.split(" ")[1];
+    const token = getToken(req);
 
     if (!token) {
 
@@ -66,13 +91,17 @@ module.exports.authUser = async (req, res, next) => {
     next();
 
   } catch (err) {
+    if (
+        err.name === "JsonWebTokenError" ||
+        err.name === "TokenExpiredError" ||
+        err.name === "NotBeforeError"
+    ) {
+        return res.status(401).json({
+            message: "Invalid or expired token"
+        });
+    }
 
-    console.error("USER AUTH ERROR:", err);
-
-    return res.status(401).json({
-        message: "Unauthorized"
-    });
-
+    return next(err);
 }
 
 };
@@ -84,9 +113,7 @@ module.exports.authCaptain = async (req, res, next) => {
 
   try {
 
-    const token =
-      req.cookies.token ||
-      req.headers.authorization?.split(" ")[1];
+    const token = getToken(req);
 
     if (!token) {
 
@@ -141,11 +168,17 @@ module.exports.authCaptain = async (req, res, next) => {
     next();
 
   } catch (err) {
+    if (
+        err.name === "JsonWebTokenError" ||
+        err.name === "TokenExpiredError" ||
+        err.name === "NotBeforeError"
+    ) {
+        return res.status(401).json({
+            message: "Invalid or expired token"
+        });
+    }
 
-    return res.status(401).json({
-      message: "Unauthorized"
-    });
-
-  }
+    return next(err);
+}
 
 };

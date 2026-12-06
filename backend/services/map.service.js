@@ -15,7 +15,8 @@ const getAddressCoordinates = async (address) => {
             format: "json",
             q: address,
             limit: 10
-        }
+        },
+        timeout: 10000
     });
 
     const data = response.data;
@@ -52,6 +53,7 @@ const getDistanceAndTimeService = async (origin, destination) => {
                     "Content-Type": "application/json",
                     Accept: "application/geo+json",
                 },
+                 timeout: 15000
             }
         );
 
@@ -139,6 +141,7 @@ const getRouteBetweenCoordinates = async (
                 "Content-Type": "application/json",
                 Accept: "application/geo+json",
             },
+            timeout: 15000
         }
     );
 
@@ -179,7 +182,8 @@ const getAddressSuggestions = async (input) => {
             limit: 10,
             addressdetails: 1,
             countrycodes: "in"
-        }
+        },
+          timeout: 10000
     });
 
     return response.data.map((item) => ({
@@ -195,9 +199,18 @@ const getAddressSuggestions = async (input) => {
 };
 
 const reverseGeocode = async (lat, lng) => {
-    if (!lat || !lng) {
-        throw new Error("Latitude and longitude are required");
-    }
+   if (
+    lat === undefined ||
+    lng === undefined ||
+    !Number.isFinite(Number(lat)) ||
+    !Number.isFinite(Number(lng)) ||
+    Number(lat) < -90 ||
+    Number(lat) > 90 ||
+    Number(lng) < -180 ||
+    Number(lng) > 180
+) {
+    throw new Error("Valid latitude and longitude are required");
+}
 
     const response = await mapApi.get("/reverse", {
         params: {
@@ -205,7 +218,8 @@ const reverseGeocode = async (lat, lng) => {
             lat: lat,
             lon: lng,
             addressdetails: 1
-        }
+        },
+          timeout: 10000
     });
 
     return {
@@ -218,16 +232,14 @@ const reverseGeocode = async (lat, lng) => {
 
 const getCaptainInRadius = async (lat, lon, radius) => {
     return await captainModel.find({
+        status: "active",
+        activeRideId: null,
         location: {
             $geoWithin: {
-                $centerSphere: [
-                    [lon, lat],
-                    radius / 6378.1
-                ]
+                $centerSphere: [[lon, lat], radius / 6378.1]
             }
         }
     });
-
 };
 
 module.exports = {

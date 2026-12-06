@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axiosInstance";
 import { useContext } from "react";
 import { UserDataContext } from "../context/UserContext";
-
+import { SocketContext } from "../context/SocketContext";
 
 
 
@@ -12,6 +12,7 @@ const Protected = ({ children }) => {
 
   const [auth, setAuth] = useState(null);
   const { user, setUser } = useContext(UserDataContext);
+  const { connectSocket } = useContext(SocketContext);
 
   useEffect(() => {
 
@@ -22,6 +23,7 @@ const Protected = ({ children }) => {
         const res = await axiosInstance.get("/users/auth-check");
 
         setUser(res.data.user);
+        connectSocket();
         setAuth(true);
 
       } catch (err) {
@@ -34,7 +36,7 @@ const Protected = ({ children }) => {
 
     checkUserAuth();
 
-  }, []);
+}, [connectSocket, setUser]);
 
   // While checking authentication
   if (auth === null) {

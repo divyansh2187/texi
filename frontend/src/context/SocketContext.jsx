@@ -10,6 +10,7 @@ import { createContext } from "react";
 export const SocketContext = createContext();
 
 const socket = io(import.meta.env.VITE_BASEURL, {
+    autoConnect: false,
     transports: ["websocket"],
     withCredentials: true,
     reconnection: true,
@@ -22,6 +23,20 @@ const SocketProvider = ({ children }) => {
     const [isConnected, setIsConnected] = useState(socket.connected);
     const [isReconnecting, setIsReconnecting] = useState(false);
 
+    const connectSocket = useCallback(() => {
+        if (!socket.connected && !socket.active) {
+            socket.connect();
+        }
+    }, []);
+
+    const disconnectSocket = useCallback(() => {
+        if (socket.connected || socket.active) {
+            socket.disconnect();
+        }
+        setIsConnected(false);
+        setIsReconnecting(false);
+    }, []);
+
     useEffect(() => {
         const onConnect = () => {
             console.log("Connected to socket server");
@@ -32,7 +47,7 @@ const SocketProvider = ({ children }) => {
         const onDisconnect = () => {
             console.log("Disconnected from socket server");
             setIsConnected(false);
-            setIsReconnecting(true);
+            setIsReconnecting(false);
         };
 
         const onReconnectAttempt = () => {
@@ -74,6 +89,8 @@ const SocketProvider = ({ children }) => {
                 socket,
                 isConnected,
                 isReconnecting,
+                connectSocket,
+                disconnectSocket,
                 sendMessage,
                 receiveMessage,
             }}
