@@ -98,6 +98,13 @@ module.exports.loginUser = async (req, res, next) => {
     const safeUser = user.toObject();
     delete safeUser.password;
 
+    console.log("LOGIN COOKIE CONFIG:", {
+      secure: cookieOptions.secure,
+      sameSite: cookieOptions.sameSite,
+      httpOnly: cookieOptions.httpOnly,
+      frontendOrigin: req.headers.origin
+    });
+
     return res
       .status(200)
       .cookie("token", token, {
@@ -145,7 +152,7 @@ module.exports.logoutUser = async (req, res, next) => {
       }
     }
 
-   res.clearCookie("token", cookieOptions);
+    res.clearCookie("token", cookieOptions);
 
     return res.status(200).json({
       status: "success",
