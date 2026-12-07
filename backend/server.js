@@ -22,6 +22,7 @@ if (missingEnvVariables.length > 0) {
 const http = require("http");
 const mongoose = require("mongoose");
 const app = require("./app");
+app.set("trust proxy", 1);
 const { initializeSocket } = require("./socket");
 
 const PORT = process.env.PORT || 3000;
