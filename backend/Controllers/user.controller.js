@@ -113,10 +113,17 @@ module.exports.loginUser = async (req, res, next) => {
       maxAge: 7 * 24 * 60 * 60 * 1000
     });
 
-    console.log(
-      "SET-COOKIE HEADER PRESENT:",
-      !!res.getHeader("Set-Cookie")
-    );
+    const setCookieHeader = res.getHeader("Set-Cookie");
+
+    console.log("COOKIE RESPONSE DEBUG:", {
+      cookiePresent: !!setCookieHeader,
+      cookieAttributes: setCookieHeader
+        ? String(setCookieHeader)
+          .replace(/^[^=]+=([^;]*)/, "token=[REDACTED]")
+        : null,
+      allowOrigin: res.getHeader("Access-Control-Allow-Origin"),
+      allowCredentials: res.getHeader("Access-Control-Allow-Credentials")
+    });
 
     return response.status(200).json({
       status: "success",
