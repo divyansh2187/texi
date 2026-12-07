@@ -99,6 +99,8 @@ module.exports.loginUser = async (req, res, next) => {
     const safeUser = user.toObject();
     delete safeUser.password;
 
+    console.log("LOGIN RESPONSE:", new Date().toISOString());
+
     console.log("LOGIN COOKIE CONFIG:", {
       secure: cookieOptions.secure,
       sameSite: cookieOptions.sameSite,

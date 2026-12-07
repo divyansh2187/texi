@@ -5,29 +5,29 @@ const captainModel = require("../models/CaptianModel");
 
 
 function getToken(req) {
-    const cookieToken = req.cookies?.token;
+  const cookieToken = req.cookies?.token;
 
-    if (cookieToken) {
-        return cookieToken;
-    }
+  if (cookieToken) {
+    return cookieToken;
+  }
 
-    const authHeader = req.headers.authorization;
+  const authHeader = req.headers.authorization;
 
-    if (!authHeader) {
-        return null;
-    }
+  if (!authHeader) {
+    return null;
+  }
 
-    const [scheme, token, ...extra] = authHeader.trim().split(/\s+/);
+  const [scheme, token, ...extra] = authHeader.trim().split(/\s+/);
 
-    if (
-        scheme?.toLowerCase() !== "bearer" ||
-        !token ||
-        extra.length > 0
-    ) {
-        return null;
-    }
+  if (
+    scheme?.toLowerCase() !== "bearer" ||
+    !token ||
+    extra.length > 0
+  ) {
+    return null;
+  }
 
-    return token;
+  return token;
 }
 
 
@@ -37,6 +37,13 @@ function getToken(req) {
 module.exports.authUser = async (req, res, next) => {
   try {
     const token = getToken(req);
+
+    console.log("AUTH CHECK DEBUG:", {
+      time: new Date().toISOString(),
+      hasCookie: !!req.cookies?.token,
+      hasToken: !!token,
+      origin: req.headers.origin
+    });
 
     console.log("===== USER AUTH DEBUG =====");
     console.log("URL:", req.originalUrl);
@@ -162,16 +169,16 @@ module.exports.authCaptain = async (req, res, next) => {
 
   } catch (err) {
     if (
-        err.name === "JsonWebTokenError" ||
-        err.name === "TokenExpiredError" ||
-        err.name === "NotBeforeError"
+      err.name === "JsonWebTokenError" ||
+      err.name === "TokenExpiredError" ||
+      err.name === "NotBeforeError"
     ) {
-        return res.status(401).json({
-            message: "Invalid or expired token"
-        });
+      return res.status(401).json({
+        message: "Invalid or expired token"
+      });
     }
 
     return next(err);
-}
+  }
 
 };
