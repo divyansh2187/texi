@@ -33,78 +33,71 @@ function getToken(req) {
 
 // ================= USER AUTH =================
 
+
 module.exports.authUser = async (req, res, next) => {
-
   try {
-
     const token = getToken(req);
 
-    if (!token) {
+    console.log("===== USER AUTH DEBUG =====");
+    console.log("URL:", req.originalUrl);
+    console.log("Method:", req.method);
+    console.log("Cookie received:", !!req.cookies?.token);
+    console.log("Token found:", !!token);
+    console.log("Origin:", req.headers.origin);
+    console.log("===========================");
 
+    if (!token) {
       return res.status(401).json({
         message: "Unauthorized"
       });
-
     }
 
-    // CHECK BLACKLIST
-    const isBlacklisted =
-      await blacklist.findOne({ token });
+    const isBlacklisted = await blacklist.findOne({ token });
 
     if (isBlacklisted) {
-
       return res.status(401).json({
         message: "Token blacklisted"
       });
-
     }
 
-    // VERIFY TOKEN
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-    // ROLE CHECK
-    if (decoded.role !== "user") {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+    if (decoded.role !== "user") {
       return res.status(403).json({
         message: "Access denied"
       });
-
     }
 
-    // FIND USER
     const user = await userModel
       .findById(decoded.id)
       .select("-password");
 
     if (!user) {
-
       return res.status(404).json({
         message: "User not found"
       });
-
     }
 
     req.user = user;
-
     next();
 
   } catch (err) {
+    console.error("USER AUTH ERROR:", err.message);
+
     if (
-        err.name === "JsonWebTokenError" ||
-        err.name === "TokenExpiredError" ||
-        err.name === "NotBeforeError"
+      err.name === "JsonWebTokenError" ||
+      err.name === "TokenExpiredError" ||
+      err.name === "NotBeforeError"
     ) {
-        return res.status(401).json({
-            message: "Invalid or expired token"
-        });
+      return res.status(401).json({
+        message: "Invalid or expired token"
+      });
     }
 
     return next(err);
-}
-
+  }
 };
+
 
 
 // ================= CAPTAIN AUTH =================
