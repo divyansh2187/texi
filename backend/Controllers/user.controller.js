@@ -63,6 +63,7 @@ module.exports.registerUser = async (req, res, next) => {
 
 
 
+
 module.exports.loginUser = async (req, res, next) => {
   try {
     const errors = validationResult(req);
@@ -115,54 +116,58 @@ module.exports.loginUser = async (req, res, next) => {
       !!res.getHeader("Set-Cookie")
     );
 
-    return response
-      .status(200)
-      .json({
-        status: "success",
-        user: safeUser
-      });
+    return response.status(200).json({
+      status: "success",
+      user: safeUser
+    });
 
-
-    module.exports.GetUserProfile = async (req, res, next) => {
-      res.status(200).json(req.user);
-    };
-
+  } catch (err) {
+    next(err);
+  }
+};
 
 
 
-    module.exports.logoutUser = async (req, res, next) => {
-      try {
-        const token =
-          req.cookies?.token ||
-          req.headers.authorization?.split(" ")[1];
+module.exports.GetUserProfile = async (req, res, next) => {
+  res.status(200).json(req.user);
+};
 
-        if (token) {
-          const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-          );
 
-          const alreadyBlacklisted =
-            await blacklistTokenModel.findOne({ token });
 
-          if (!alreadyBlacklisted) {
-            await blacklistTokenModel.create({
-              token,
-              expiresAt: new Date(decoded.exp * 1000)
-            });
-          }
-        }
 
-        res.clearCookie("token", cookieOptions);
+module.exports.logoutUser = async (req, res, next) => {
+  try {
+    const token =
+      req.cookies?.token ||
+      req.headers.authorization?.split(" ")[1];
 
-        return res.status(200).json({
-          status: "success",
-          message: "Logged out successfully"
+    if (token) {
+      const decoded = jwt.verify(
+        token,
+        process.env.JWT_SECRET
+      );
+
+      const alreadyBlacklisted =
+        await blacklistTokenModel.findOne({ token });
+
+      if (!alreadyBlacklisted) {
+        await blacklistTokenModel.create({
+          token,
+          expiresAt: new Date(decoded.exp * 1000)
         });
-
-      } catch (err) {
-        next(err);
       }
-    };
+    }
+
+    res.clearCookie("token", cookieOptions);
+
+    return res.status(200).json({
+      status: "success",
+      message: "Logged out successfully"
+    });
+
+  } catch (err) {
+    next(err);
+  }
+};
 
 
