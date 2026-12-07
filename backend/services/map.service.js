@@ -198,37 +198,49 @@ const getAddressSuggestions = async (input) => {
     }));
 };
 
+
 const reverseGeocode = async (lat, lng) => {
-   if (
-    lat === undefined ||
-    lng === undefined ||
-    !Number.isFinite(Number(lat)) ||
-    !Number.isFinite(Number(lng)) ||
-    Number(lat) < -90 ||
-    Number(lat) > 90 ||
-    Number(lng) < -180 ||
-    Number(lng) > 180
-) {
-    throw new Error("Valid latitude and longitude are required");
-}
-
-    const response = await mapApi.get("/reverse", {
-        params: {
-            format: "json",
-            lat: lat,
-            lon: lng,
-            addressdetails: 1
-        },
-          timeout: 10000
-    });
-
-    return {
-        address: response.data.display_name,
-        lat: Number(response.data.lat),
-        lng: Number(response.data.lon)
+    if (
+        lat === undefined ||
+        lng === undefined ||
+        !Number.isFinite(Number(lat)) ||
+        !Number.isFinite(Number(lng)) ||
+        Number(lat) < -90 ||
+        Number(lat) > 90 ||
+        Number(lng) < -180 ||
+        Number(lng) > 180
+    ) {
+        throw new Error("Valid latitude and longitude are required");
     }
 
+    try {
+        const response = await mapApi.get("/reverse", {
+            params: {
+                format: "json",
+                lat,
+                lon: lng,
+                addressdetails: 1
+            },
+            timeout: 10000
+        });
+
+        return {
+            address: response.data.display_name,
+            lat: Number(response.data.lat),
+            lng: Number(response.data.lon)
+        };
+
+    } catch (error) {
+        console.error("NOMINATIM REVERSE FAILURE:", {
+            status: error.response?.status,
+            headers: error.response?.headers,
+            body: error.response?.data
+        });
+
+        throw error;
+    }
 };
+
 
 const getCaptainInRadius = async (lat, lon, radius) => {
     return await captainModel.find({
