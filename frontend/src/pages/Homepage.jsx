@@ -920,7 +920,7 @@ const Homepage = () => {
         <div className="absolute inset-0 z-10 flex flex-col justify-end pointer-events-none">
 
           {/* Booking Form */}
-          <section className="h-[30%] shrink-0 w-full bg-white rounded-t-[30px] px-5 pt-5 pb-3 shadow-[0_-8px_35px_rgba(0,0,0,0.10)] pointer-events-auto">
+         <section className="h-auto max-h-[60dvh] min-h-[390px] shrink-0 w-full overflow-y-auto overscroll-contain bg-white rounded-t-[30px] px-5 pt-5 pb-6 shadow-[0_-8px_35px_rgba(0,0,0,0.10)] pointer-events-auto">
 
             {/* Heading */}
             <div className="flex items-center justify-between mb-4">
