@@ -38,20 +38,7 @@ module.exports.authUser = async (req, res, next) => {
   try {
     const token = getToken(req);
 
-    console.log("AUTH CHECK DEBUG:", {
-      time: new Date().toISOString(),
-      hasCookie: !!req.cookies?.token,
-      hasToken: !!token,
-      origin: req.headers.origin
-    });
 
-    console.log("===== USER AUTH DEBUG =====");
-    console.log("URL:", req.originalUrl);
-    console.log("Method:", req.method);
-    console.log("Cookie received:", !!req.cookies?.token);
-    console.log("Token found:", !!token);
-    console.log("Origin:", req.headers.origin);
-    console.log("===========================");
 
     if (!token) {
       return res.status(401).json({

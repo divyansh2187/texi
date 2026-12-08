@@ -99,31 +99,13 @@ module.exports.loginUser = async (req, res, next) => {
     const safeUser = user.toObject();
     delete safeUser.password;
 
-    console.log("LOGIN RESPONSE:", new Date().toISOString());
-
-    console.log("LOGIN COOKIE CONFIG:", {
-      secure: cookieOptions.secure,
-      sameSite: cookieOptions.sameSite,
-      httpOnly: cookieOptions.httpOnly,
-      frontendOrigin: req.headers.origin
-    });
 
     const response = res.cookie("token", token, {
       ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000
     });
 
-    const setCookieHeader = res.getHeader("Set-Cookie");
-
-    console.log("COOKIE RESPONSE DEBUG:", {
-      cookiePresent: !!setCookieHeader,
-      cookieAttributes: setCookieHeader
-        ? String(setCookieHeader)
-          .replace(/^[^=]+=([^;]*)/, "token=[REDACTED]")
-        : null,
-      allowOrigin: res.getHeader("Access-Control-Allow-Origin"),
-      allowCredentials: res.getHeader("Access-Control-Allow-Credentials")
-    });
+   
 
     return response.status(200).json({
       status: "success",
