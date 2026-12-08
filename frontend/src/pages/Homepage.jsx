@@ -165,28 +165,44 @@ const Homepage = () => {
   }, [lookingForDriver]);
 
   // Address suggestions
+
+  // Address suggestions
   useEffect(() => {
-    const value = activeField === "pickup" ? pickup : destination;
+    const value =
+      activeField === "pickup"
+        ? pickup
+        : activeField === "destination"
+          ? destination
+          : "";
+
+    if (value.trim().length < 3) {
+      setSuggestions([]);
+      return;
+    }
+
+    const controller = new AbortController();
 
     const timer = setTimeout(async () => {
-      if (!value.trim()) {
-        setSuggestions([]);
-        return;
-      }
-
       try {
         const res = await axiosInstance.get("/map/suggestions", {
-          params: { input: value },
+          params: { input: value.trim() },
+          signal: controller.signal,
         });
 
-        setSuggestions(res.data.data);
+        setSuggestions(res.data.data || []);
       } catch (err) {
-        console.log(err);
+        if (err.code !== "ERR_CANCELED") {
+          console.error("Address suggestions error:", err);
+        }
       }
-    }, 400);
+    }, 1000);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [pickup, destination, activeField]);
+
 
   // Get fare, duration and distance
   const handleFindRide = async () => {
@@ -319,6 +335,8 @@ const Homepage = () => {
   }, [receiveMessage]);
 
   // Passenger GPS tracking
+
+  // Passenger GPS tracking
   useEffect(() => {
     if (!navigator.geolocation) {
       console.error("Geolocation is not supported");
@@ -326,6 +344,8 @@ const Homepage = () => {
     }
 
     let hasSetInitialPickup = false;
+    let reverseGeocodeInProgress = false;
+    let lastReverseGeocodeAttempt = 0;
 
     const watchId = navigator.geolocation.watchPosition(
       async (position) => {
@@ -337,22 +357,38 @@ const Homepage = () => {
           lng: longitude,
         });
 
-        // Set pickup address using the first GPS location only
-        if (!hasSetInitialPickup) {
-          hasSetInitialPickup = true;
+        // Retry reverse geocoding if an earlier attempt failed.
+        const now = Date.now();
 
-          try {
-            const res = await axiosInstance.get("/map/reverse-geocode", {
-              params: {
-                lat: latitude,
-                lng: longitude,
-              },
-            });
+        if (
+          hasSetInitialPickup ||
+          reverseGeocodeInProgress ||
+          now - lastReverseGeocodeAttempt < 15000
+        ) {
+          return;
+        }
 
-            setPickup(res.data.data?.address ?? "");
-          } catch (error) {
-            console.error("Reverse geocoding error:", error);
+        reverseGeocodeInProgress = true;
+        lastReverseGeocodeAttempt = now;
+
+        try {
+          const res = await axiosInstance.get("/map/reverse-geocode", {
+            params: {
+              lat: latitude,
+              lng: longitude,
+            },
+          });
+
+          const address = res.data.data?.address;
+
+          if (address) {
+            setPickup(address);
+            hasSetInitialPickup = true;
           }
+        } catch (error) {
+          console.error("Reverse geocoding error:", error);
+        } finally {
+          reverseGeocodeInProgress = false;
         }
       },
       (error) => {
@@ -369,6 +405,7 @@ const Homepage = () => {
       navigator.geolocation.clearWatch(watchId);
     };
   }, []);
+
 
   // Join passenger socket room
   // Join passenger socket room and handle reconnection
