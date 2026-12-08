@@ -90,7 +90,7 @@ const Homepage = () => {
   useGSAP(() => {
     if (panelOpen) {
       gsap.to(panelref.current, {
-        height: "70%",
+        height: "40dvh",
         duration: 0.5,
         ease: "power2.out",
       });
@@ -1028,7 +1028,7 @@ const Homepage = () => {
           {/* Address Suggestions */}
           <div
             ref={panelref}
-            className="w-full h-0 shrink-0 overflow-hidden bg-white pointer-events-auto"
+           className="w-full shrink-0 overflow-hidden bg-white pointer-events-auto"
           >
             <div className="h-full overflow-y-auto overscroll-contain px-4 pt-3 pb-5">
               <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto mb-4" />
