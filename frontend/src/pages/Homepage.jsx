@@ -15,7 +15,7 @@ import { logoutUser } from "../api/AuthApi";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
 import { SlArrowDown } from "react-icons/sl";
-import axios from "axios";
+import axiosInstance from "../api/axiosInstance";
 
 import Suggestion from "../components/Suggestion";
 import VehiclePanel from "../components/VehicalPanel";
@@ -67,24 +67,24 @@ const Homepage = () => {
 
   const { user: User, setUser } = useContext(UserDataContext);
   const navigate = useNavigate();
-  const { socket, sendMessage, receiveMessage , disconnectSocket} = useContext(SocketContext);
+  const { socket, sendMessage, receiveMessage, disconnectSocket } = useContext(SocketContext);
 
-const handleLogout = async () => {
-  try {
-    await logoutUser();
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
 
-    disconnectSocket();
-    setUser(null);
+      disconnectSocket();
+      setUser(null);
 
-    navigate("/login", { replace: true });
-  } catch (err) {
-    console.error("Logout error:", err);
+      navigate("/login", { replace: true });
+    } catch (err) {
+      console.error("Logout error:", err);
 
-    setError(
-      err.response?.data?.message || "Unable to log out. Please try again."
-    );
-  }
-};
+      setError(
+        err.response?.data?.message || "Unable to log out. Please try again."
+      );
+    }
+  };
 
   // Main search panel animation - mobile
   useGSAP(() => {
@@ -175,13 +175,9 @@ const handleLogout = async () => {
       }
 
       try {
-        const res = await axios.get(
-          `${import.meta.env.VITE_BASEURL}/map/suggestions`,
-          {
-            params: { input: value },
-            withCredentials: true,
-          }
-        );
+        const res = await axiosInstance.get("/map/suggestions", {
+          params: { input: value },
+        });
 
         setSuggestions(res.data.data);
       } catch (err) {
@@ -346,16 +342,12 @@ const handleLogout = async () => {
           hasSetInitialPickup = true;
 
           try {
-            const res = await axios.get(
-              `${import.meta.env.VITE_BASEURL}/map/reverse-geocode`,
-              {
-                params: {
-                  lat: latitude,
-                  lng: longitude,
-                },
-                withCredentials: true,
-              }
-            );
+            const res = await axiosInstance.get("/map/reverse-geocode", {
+              params: {
+                lat: latitude,
+                lng: longitude,
+              },
+            });
 
             setPickup(res.data.data?.address ?? "");
           } catch (error) {
