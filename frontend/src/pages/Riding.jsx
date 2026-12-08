@@ -3,10 +3,9 @@ import React, { useContext, useEffect, useState, useRef } from "react";
 import {
   FaHome,
   FaMoneyBillWave,
-  FaMapMarkerAlt,
-  FaCircle,
   FaClock,
   FaStar,
+  FaShieldAlt,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { SocketContext } from "../context/SocketContext";
@@ -61,7 +60,6 @@ const Riding = ({
   };
 
   const vehicleName = vehicleNames[selectedVehicle] || "TexiGo";
-
   const captain = ride?.captainId;
 
   const captainName = captain?.fullname
@@ -91,14 +89,16 @@ const Riding = ({
     return cleanup;
   }, [ride?._id, receiveMessage]);
 
-  // Calculate live road route based on ride stage
+  // Calculate route using the captain's live location
   useEffect(() => {
     let cancelled = false;
 
-    // Reset route tracking when ride stage changes
     if (previousRideStage.current !== rideStage) {
       lastRouteRequest.current = null;
       previousRideStage.current = rideStage;
+      setRouteCoordinates([]);
+      setRemainingDistance(null);
+      setRemainingDuration(null);
     }
 
     const calculateRoute = async (origin, destinationPoint) => {
@@ -113,9 +113,12 @@ const Riding = ({
 
         if (result.success) {
           setRouteCoordinates(result.data.routeCoordinates || []);
-
-          setRemainingDistance(result.data.distance?.kilometers ?? null);
-          setRemainingDuration(result.data.duration?.minutes ?? null);
+          setRemainingDistance(
+            result.data.distance?.kilometers ?? null
+          );
+          setRemainingDuration(
+            result.data.duration?.minutes ?? null
+          );
 
           lastRouteRequest.current = {
             location: { ...origin },
@@ -123,10 +126,12 @@ const Riding = ({
           };
         }
       } catch (error) {
-        console.error(
-          "Route calculation error:",
-          error.response?.data?.message || error.message
-        );
+        if (!cancelled) {
+          console.error(
+            "Route calculation error:",
+            error.response?.data?.message || error.message
+          );
+        }
       } finally {
         isFetchingRoute.current = false;
       }
@@ -136,12 +141,10 @@ const Riding = ({
     let target = null;
 
     if (rideStage === "accepted") {
-      // Captain → Passenger
       origin = captainLocation;
-      target = passengerLocation;
+      target = passengerLocation || pickupCoordinates;
     } else if (rideStage === "ongoing") {
-      // Passenger → Destination
-      origin = passengerLocation;
+      origin = captainLocation;
       target = destinationCoordinates;
     }
 
@@ -169,26 +172,23 @@ const Riding = ({
   }, [
     captainLocation,
     passengerLocation,
+    pickupCoordinates,
     destinationCoordinates,
     rideStage,
   ]);
 
-  return (
-    <div className="relative h-screen w-full overflow-hidden bg-gray-100">
+  const isAccepted = rideStage === "accepted";
+  const isOngoing = rideStage === "ongoing";
 
-      {/* Live Map */}
-      <div className="absolute inset-0 z-0 md:right-[340px] lg:right-[390px] xl:right-[420px]">
+  return (
+    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#F4F6F2] text-[#17211D]">
+      {/* Live map */}
+      <div className="absolute inset-0 z-0 md:right-[390px] xl:right-[430px]">
         <RideMap
-          currentLocation={
-            rideStage === "ongoing"
-              ? passengerLocation
-              : captainLocation
-          }
-          passengerLocation={
-            rideStage === "accepted" ? passengerLocation : null
-          }
+          currentLocation={captainLocation}
+          passengerLocation={isAccepted ? passengerLocation : null}
           captainLocation={captainLocation}
-          isCaptainLocation={rideStage === "accepted"}
+          isCaptainLocation={true}
           pickupCoordinates={pickupCoordinates}
           destinationCoordinates={destinationCoordinates}
           routeCoordinates={routeCoordinates}
@@ -196,30 +196,40 @@ const Riding = ({
         />
       </div>
 
-      {/* Live Navigation Information */}
-      {rideStage === "ongoing" && (
-        <div className="absolute top-20 left-4 right-4 z-20 md:left-6 md:right-[364px] lg:right-[414px] xl:right-[444px]">
-          <div className="bg-white rounded-2xl shadow-xl p-4 flex items-center justify-between max-w-2xl mx-auto">
-            <div>
-              <p className="text-xs text-gray-500 font-medium">
+      {/* Ride status */}
+      <div className="absolute left-1/2 top-4 z-20 flex -translate-x-1/2 items-center gap-3 whitespace-nowrap rounded-full border border-white/10 bg-[#17211D] px-5 py-3 shadow-xl md:left-[calc((100%-390px)/2)] xl:left-[calc((100%-430px)/2)]">
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D7F36A] opacity-70" />
+          <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#D7F36A]" />
+        </span>
+
+        <p className="text-sm font-semibold text-white">
+          {isAccepted ? "Captain is on the way" : "Ride in progress"}
+        </p>
+      </div>
+
+      {/* Live navigation information */}
+      {isOngoing && (
+        <div className="absolute left-4 right-4 top-[76px] z-20 md:left-6 md:right-[414px] xl:right-[454px]">
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-4 rounded-2xl border border-[#E4E9E3] bg-white p-4 shadow-lg">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[#68746E]">
                 Remaining distance
               </p>
-
-              <h2 className="text-2xl font-bold text-gray-900">
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#17211D]">
                 {remainingDistance !== null
                   ? `${remainingDistance} km`
                   : "Calculating..."}
               </h2>
             </div>
 
-            <div className="h-10 w-px bg-gray-200" />
+            <div className="h-10 w-px shrink-0 bg-[#E4E9E3]" />
 
-            <div>
-              <p className="text-xs text-gray-500 font-medium">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[#68746E]">
                 Estimated arrival
               </p>
-
-              <h2 className="text-2xl font-bold text-green-600">
+              <h2 className="mt-1 text-2xl font-bold tracking-tight text-[#17211D]">
                 {remainingDuration !== null
                   ? `${remainingDuration} min`
                   : "Calculating..."}
@@ -229,184 +239,199 @@ const Riding = ({
         </div>
       )}
 
-      {/* Ride Status */}
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 bg-black/85 backdrop-blur-md px-5 py-3 rounded-full flex items-center gap-3 shadow-xl whitespace-nowrap md:left-[calc((100%-340px)/2)] lg:left-[calc((100%-390px)/2)] xl:left-[calc((100%-420px)/2)]">
-        <FaCircle className="text-green-400 text-[9px] animate-pulse" />
-        <p className="text-white text-sm font-semibold">
-          {rideStage === "accepted"
-            ? "Captain is on the way"
-            : "Ride in Progress"}
-        </p>
-      </div>
-
-      {/* Bottom Ride Panel */}
-      <div className="absolute bottom-0 left-0 w-full h-[55%] bg-white rounded-t-[35px] shadow-2xl z-10 flex flex-col md:top-0 md:bottom-0 md:left-auto md:right-0 md:w-[340px] md:h-full md:rounded-none md:rounded-l-[28px] md:shadow-2xl lg:w-[390px] xl:w-[420px]">
-
-        <div className="flex-1 overflow-y-auto px-4 py-4 md:px-5 md:py-6">
-
-          {/* Heading */}
-          <div className="flex justify-between items-center mb-3 md:mb-5">
+      {/* Ride details panel */}
+      <section className="absolute bottom-0 left-0 z-10 flex max-h-[68dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-[#E4E9E3] bg-white shadow-[0_-12px_40px_rgba(23,33,29,0.12)] md:bottom-0 md:left-auto md:right-0 md:top-0 md:max-h-none md:w-[390px] md:rounded-none md:rounded-l-[28px] xl:w-[430px]">
+        {/* Panel header */}
+        <div className="shrink-0 border-b border-[#E4E9E3] px-5 pb-4 pt-5 md:px-6 md:pb-5 md:pt-7">
+          <div className="mb-4 flex items-center justify-between">
             <div>
-              <h1 className="text-xl font-bold text-gray-900 md:text-2xl">
-                {rideStage === "accepted"
-                  ? "Driver On The Way"
-                  : "Enjoy Your Ride"}
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#849087]">
+                TEXI / YOUR RIDE
+              </p>
+              <h1 className="mt-2 text-xl font-bold tracking-tight text-[#17211D] md:text-2xl">
+                {isAccepted ? "Your driver is coming" : "Enjoy your ride"}
               </h1>
-
-              <p className="text-xs text-gray-500 mt-1 md:text-sm">
-                {rideStage === "accepted"
-                  ? "Your ride has been confirmed"
-                  : "Your trip is in progress"}
+              <p className="mt-1 text-sm text-[#68746E]">
+                {isAccepted
+                  ? "Your booking is confirmed"
+                  : "You're on your way to your destination"}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 bg-green-100 px-3 py-1 rounded-full">
-              <FaCircle className="text-green-500 text-[8px] animate-pulse" />
-              <p className="text-xs font-semibold text-green-700">
+            <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#EFF7D9] px-3 py-2">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#8AAE27]" />
+              <span className="text-xs font-bold text-[#526D18]">
                 Live
-              </p>
+              </span>
             </div>
           </div>
 
-          {/* Driver Card */}
-          <div className="bg-white rounded-3xl shadow-md p-3 md:p-4 border border-gray-100">
+          <div className="flex items-center gap-2 rounded-xl bg-[#F5F7F3] px-3 py-2.5">
+            <FaShieldAlt className="text-sm text-[#758C32]" />
+            <p className="text-xs font-medium text-[#536057]">
+              Your ride is being tracked in real time
+            </p>
+          </div>
+        </div>
 
-            <div className="flex justify-between items-center gap-3">
-
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="bg-gray-100 rounded-2xl p-2 shrink-0">
+        {/* Scrollable ride content */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 md:px-6 md:py-5">
+          {/* Captain card */}
+          <div className="rounded-2xl border border-[#E4E9E3] bg-white p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-2xl bg-[#F3F6EF] p-2">
                   <img
                     src={vehicleImage}
                     alt={vehicleName}
-                    className="w-16 h-16 object-contain"
+                    className="h-full w-full object-contain"
                   />
                 </div>
 
                 <div className="min-w-0">
-                  <h2 className="text-base font-bold leading-none capitalize">
+                  <h2 className="truncate text-base font-bold text-[#17211D]">
                     {captainName}
                   </h2>
-
-                  <p className="text-gray-500 text-xs mt-1 capitalize">
+                  <p className="mt-1 text-sm text-[#68746E]">
                     {vehicleName}
                   </p>
-
-                  <h1 className="text-base font-black mt-2 tracking-wide uppercase break-words">
+                  <p className="mt-2 break-words text-sm font-extrabold uppercase tracking-wider text-[#17211D]">
                     {vehicleNumber}
-                  </h1>
+                  </p>
                 </div>
               </div>
 
-              <div className="bg-amber-100 border border-amber-200 px-3 py-2 rounded-2xl flex flex-col items-center min-w-[85px] shrink-0">
-                <FaClock className="text-amber-700 text-sm mb-1" />
-
-                <p className="text-[10px] text-gray-500">
-                  {rideStage === "accepted" ? "Arriving" : "Status"}
-                </p>
-
-                <h2 className="text-xs font-bold text-center">
-                  {rideStage === "accepted" ? "2 mins away" : "On trip"}
-                </h2>
+              <div className="flex min-w-[82px] shrink-0 flex-col items-center rounded-xl bg-[#F5F7F3] px-3 py-3">
+                <FaClock className="mb-2 text-sm text-[#758C32]" />
+                <span className="text-[10px] font-medium text-[#849087]">
+                  {isAccepted ? "Arriving" : "Status"}
+                </span>
+                <span className="mt-1 text-xs font-bold text-[#17211D]">
+                  {isAccepted ? "2 mins away" : "On trip"}
+                </span>
               </div>
             </div>
 
-            {/* Driver Stats */}
-            <div className="flex items-center justify-between mt-3 bg-gray-50 rounded-2xl px-3 py-2">
+            {/* Captain stats */}
+            <div className="mt-4 flex items-center justify-between rounded-xl bg-[#F5F7F3] px-3 py-3">
               <div className="flex items-center gap-2">
-                <FaStar className="text-amber-400 text-sm" />
-                <p className="font-bold text-xs">4.9</p>
+                <FaStar className="text-sm text-[#D5A72E]" />
+                <span className="text-xs font-bold text-[#17211D]">
+                  4.9
+                </span>
               </div>
 
-              <div className="h-4 w-[1px] bg-gray-300"></div>
+              <div className="h-4 w-px bg-[#DCE2DA]" />
 
-              <p className="text-xs font-medium text-gray-600">
+              <span className="text-xs font-medium text-[#68746E]">
                 324 Trips
-              </p>
+              </span>
 
-              <div className="h-4 w-[1px] bg-gray-300"></div>
+              <div className="h-4 w-px bg-[#DCE2DA]" />
 
-              <p className="text-xs font-semibold text-green-600">
+              <span className="text-xs font-bold text-[#6C8D22]">
                 Verified
-              </p>
+              </span>
             </div>
           </div>
 
           {/* OTP */}
-          {rideStage === "accepted" && (
-            <div className="w-full bg-black text-white rounded-3xl px-4 py-3 flex justify-between items-center mt-4 shadow-lg">
-              <div>
-                <p className="text-[11px] text-gray-300">
-                  Share OTP with Driver
-                </p>
+          {isAccepted && (
+            <div className="mt-4 overflow-hidden rounded-2xl bg-[#17211D] p-4 text-white">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-white/60">
+                    Share this OTP with your driver
+                  </p>
+                  <h2 className="mt-2 text-3xl font-black tracking-[0.3em] text-[#D7F36A]">
+                    {ride?.otp || "----"}
+                  </h2>
+                </div>
 
-                <h1 className="text-2xl font-black tracking-[6px] mt-1">
-                  {ride?.otp || "----"}
-                </h1>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                  <FaShieldAlt className="text-lg text-[#D7F36A]" />
+                </div>
               </div>
-
-              <div className="bg-white/10 px-3 py-2 rounded-2xl">
-                <p className="text-[11px] text-gray-300">
-                  Secure Ride
-                </p>
-              </div>
+              <p className="mt-3 border-t border-white/10 pt-3 text-[11px] text-white/50">
+                Never share your OTP before meeting your driver
+              </p>
             </div>
           )}
 
-          {/* Ride Info */}
-          <div className="bg-white rounded-3xl overflow-hidden border border-gray-200 mt-4 shadow-sm">
+          {/* Pickup and destination */}
+          <div className="mt-4 rounded-2xl border border-[#E4E9E3] bg-white p-4">
+            <h3 className="mb-4 text-sm font-bold text-[#17211D]">
+              Trip details
+            </h3>
 
-            <div className="flex items-start gap-3 p-3 border-b border-gray-100">
-              <div className="bg-black rounded-full p-2 mt-1">
-                <FaMapMarkerAlt className="text-white text-[10px]" />
+            <div className="relative space-y-5">
+              <div className="absolute bottom-3 left-[9px] top-3 border-l border-dashed border-[#C9D4C4]" />
+
+              <div className="relative flex items-start gap-3">
+                <div className="z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#17211D] ring-4 ring-white">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D7F36A]" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#849087]">
+                    Pickup location
+                  </p>
+                  <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-[#17211D]">
+                    {pickup || ride?.pickup || "Pickup unavailable"}
+                  </p>
+                </div>
               </div>
 
-              <div className="overflow-hidden">
-                <h3 className="text-[10px] text-gray-500 font-medium">
-                  Pickup Location
-                </h3>
+              <div className="relative flex items-start gap-3">
+                <div className="z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D7F36A] ring-4 ring-white">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#17211D]" />
+                </div>
 
-                <p className="font-semibold text-xs text-gray-900 break-words">
-                  {pickup || ride?.pickup || "Pickup unavailable"}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 p-3">
-              <div className="bg-green-500 rounded-full p-2 mt-1">
-                <FaMapMarkerAlt className="text-white text-[10px]" />
-              </div>
-
-              <div className="overflow-hidden">
-                <h3 className="text-[10px] text-gray-500 font-medium">
-                  Destination
-                </h3>
-
-                <p className="font-semibold text-xs text-gray-900 break-words">
-                  {destination || ride?.destination || "Destination unavailable"}
-                </p>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[#849087]">
+                    Destination
+                  </p>
+                  <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-[#17211D]">
+                    {destination || ride?.destination || "Destination unavailable"}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
 
+          {/* Payment status */}
+          <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#E4E9E3] bg-[#F8FAF6] p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF0E4]">
+                <FaMoneyBillWave className="text-[#526D18]" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-[#17211D]">
+                  Payment
+                </p>
+                <p className="mt-0.5 text-xs text-[#849087]">
+                  Complete after your ride
+                </p>
+              </div>
+            </div>
+
+            <span className="rounded-full bg-[#FFF2D8] px-3 py-1.5 text-[11px] font-bold text-[#946A1C]">
+              Pending
+            </span>
+          </div>
         </div>
 
-        {/* Bottom Buttons */}
-        <div className="flex gap-3 bg-gradient-to-t from-gray-100 via-gray-100 to-transparent px-4 pt-3 pb-4 md:px-5 md:pb-6">
-
-          <div className="flex-1 bg-black text-white py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 shadow-lg">
-            <FaMoneyBillWave />
-            Payment Pending
-          </div>
-
+        {/* Bottom actions */}
+        <div className="shrink-0 border-t border-[#E4E9E3] bg-white px-5 py-4 pb-[max(16px,env(safe-area-inset-bottom))] md:px-6 md:py-5">
           <button
             onClick={() => navigate("/UserHome")}
-            className="px-5 bg-gray-100 text-black rounded-2xl flex items-center justify-center text-lg hover:bg-gray-200 transition-all"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#D7F36A] px-4 py-3.5 text-sm font-bold text-[#17211D] transition-colors hover:bg-[#C9E85A] active:scale-[0.99]"
           >
-            <FaHome />
+            <FaHome className="text-base" />
+            Back to home
           </button>
-
         </div>
-      </div>
+      </section>
     </div>
   );
 };

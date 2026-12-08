@@ -2,6 +2,13 @@
 import React, { useState } from "react";
 import { motion, useMotionValue, animate } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import {
+  FaUser,
+  FaMoneyBillWave,
+  FaShieldAlt,
+  FaCheck,
+  FaArrowRight,
+} from "react-icons/fa";
 
 const CaptainPickupPOP = () => {
   const [otp, setOtp] = useState("");
@@ -10,7 +17,7 @@ const CaptainPickupPOP = () => {
   const x = useMotionValue(0);
 
   const handleRideStart = () => {
-    if (otp.length !== 4) {
+    if (!/^\d{4}$/.test(otp)) {
       alert("Please enter valid OTP");
 
       animate(x, 0, {
@@ -24,95 +31,106 @@ const CaptainPickupPOP = () => {
     navigate("/captain-riding");
   };
 
+  const handleOtpChange = (e) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 4);
+    setOtp(value);
+  };
+
   return (
-    <div
-      className="
-        w-full h-full
-        bg-white
-        rounded-t-[30px]
-        px-4 pt-4 pb-5
-        shadow-[0_-10px_30px_rgba(0,0,0,0.12)]
-        md:h-auto
-        md:w-full
-        md:max-w-[420px]
-        md:max-h-[calc(100dvh-2.5rem)]
-        md:overflow-y-auto
-        md:overscroll-contain
-        md:rounded-3xl
-        md:px-6 md:py-5
-        md:shadow-2xl
-        md:mx-auto
-      "
-    >
-      {/* Top Line */}
-      <div className="w-14 h-1.5 bg-gray-300 rounded-full mx-auto md:hidden"></div>
+    <div className="flex h-full w-full flex-col rounded-t-[28px] border border-[#E4E9E3] bg-white px-5 pb-5 pt-4 shadow-[0_-12px_40px_rgba(23,33,29,0.14)] md:mx-auto md:max-h-[calc(100dvh-2.5rem)] md:w-full md:max-w-[420px] md:overflow-y-auto md:overscroll-contain md:rounded-3xl md:p-6 md:shadow-2xl">
+      {/* Mobile drag handle */}
+      <div className="mx-auto h-1.5 w-12 rounded-full bg-[#DCE2DA] md:hidden" />
 
       {/* Heading */}
-      <div className="mt-3 text-center md:mt-0">
-        <h1 className="text-2xl md:text-2xl font-bold text-[#111827]">
-          Arrived at Pickup
+      <div className="mt-4 text-center md:mt-0">
+        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF7D9]">
+          <FaMapMarkerAltFallback />
+        </div>
+
+        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#758C32]">
+          Pickup verification
+        </p>
+
+        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#17211D]">
+          Arrived at pickup
         </h1>
 
-        <p className="text-gray-500 text-sm mt-1">
-          Verify passenger OTP to start the ride
+        <p className="mt-1 text-sm text-[#849087]">
+          Verify the passenger OTP to start the ride
         </p>
       </div>
 
-      {/* Passenger */}
-      <div className="mt-6 md:mt-5 flex items-center justify-between bg-gray-100 rounded-2xl p-4 gap-3">
-
-        <div className="flex items-center gap-3 min-w-0">
-          <img
-            src="https://randomuser.me/api/portraits/women/44.jpg"
-            alt="Passenger"
-            className="w-14 h-14 rounded-full object-cover shrink-0"
-          />
+      {/* Passenger card */}
+      <div className="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-[#E4E9E3] bg-[#F5F7F3] p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#17211D] text-[#D7F36A]">
+            <FaUser className="text-lg" />
+          </div>
 
           <div className="min-w-0">
-            <h2 className="font-bold text-lg md:text-base truncate">
+            <h2 className="truncate text-base font-bold text-[#17211D]">
               Tanu Sharma
             </h2>
 
-            <p className="text-sm text-gray-500">
+            <p className="mt-1 text-xs text-[#849087]">
               Passenger
             </p>
           </div>
         </div>
 
-        <div className="text-right shrink-0">
-          <h3 className="font-bold text-lg">
+        <div className="shrink-0 text-right">
+          <p className="text-xl font-extrabold text-[#17211D]">
             ₹193
-          </h3>
+          </p>
 
-          <p className="text-xs text-gray-500">
-            Fare
+          <p className="mt-0.5 text-[10px] font-medium uppercase tracking-wider text-[#849087]">
+            Estimated fare
           </p>
         </div>
       </div>
 
-      {/* OTP */}
+      {/* OTP section */}
       <form
         onSubmit={(e) => e.preventDefault()}
-        className="mt-5 md:mt-5"
+        className="mt-6"
       >
-        <label className="text-sm font-semibold text-gray-700">
-          Enter Ride OTP
-        </label>
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="ride-otp"
+            className="text-sm font-bold text-[#17211D]"
+          >
+            Enter ride OTP
+          </label>
+
+          <span className="text-xs font-medium text-[#849087]">
+            {otp.length}/4 digits
+          </span>
+        </div>
 
         <input
-          type="number"
+          id="ride-otp"
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={4}
           value={otp}
-          onChange={(e) => setOtp(e.target.value)}
-          placeholder="Enter 4 digit OTP"
-          className="w-full mt-2 bg-gray-100 border-2 border-transparent focus:border-green-500 outline-none rounded-2xl px-4 py-4 text-lg font-semibold tracking-[6px]"
+          onChange={handleOtpChange}
+          placeholder="••••"
+          className="mt-3 w-full rounded-2xl border-2 border-[#E4E9E3] bg-[#F8FAF6] px-4 py-4 text-center text-2xl font-extrabold tracking-[0.8em] text-[#17211D] outline-none transition placeholder:text-[#C5CEC0] focus:border-[#A8C747] focus:bg-white"
         />
 
-        {/* Swipe */}
-        <div className="mt-6 md:mt-5 relative w-full h-14 bg-[#111827] rounded-full overflow-hidden">
+        <div className="mt-3 flex items-start gap-2 rounded-xl bg-[#F5F8EF] p-3">
+          <FaShieldAlt className="mt-0.5 shrink-0 text-sm text-[#758C32]" />
+          <p className="text-xs leading-relaxed text-[#68746E]">
+            Ask the passenger for their four-digit OTP before starting the trip
+          </p>
+        </div>
 
-          <div className="absolute inset-0 flex items-center justify-center">
-            <p className="text-sm font-semibold text-white">
-              Swipe to Start Ride
+        {/* Swipe to start */}
+        <div className="relative mt-6 h-14 w-full overflow-hidden rounded-full bg-[#17211D]">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            <p className="text-sm font-bold text-white/80">
+              Swipe to start ride
             </p>
           </div>
 
@@ -120,6 +138,7 @@ const CaptainPickupPOP = () => {
             drag="x"
             style={{ x }}
             dragConstraints={{ left: 0, right: 260 }}
+            dragElastic={0}
             whileTap={{ scale: 1.05 }}
             onDragEnd={(event, info) => {
               if (info.offset.x > 180) {
@@ -131,22 +150,31 @@ const CaptainPickupPOP = () => {
                 });
               }
             }}
-            className="absolute left-1 top-1 w-12 h-12 bg-yellow-400 rounded-full flex items-center justify-center text-[#111827] text-xl font-bold cursor-pointer shadow-lg"
+            className="absolute left-1 top-1 flex h-12 w-12 cursor-grab items-center justify-center rounded-full bg-[#D7F36A] text-[#17211D] shadow-lg active:cursor-grabbing"
           >
-            →
+            {otp.length === 4 ? (
+              <FaCheck className="text-lg" />
+            ) : (
+              <FaArrowRight className="text-lg" />
+            )}
           </motion.div>
         </div>
       </form>
 
       {/* Cancel */}
       <button
+        type="button"
         onClick={() => navigate("/captain-home")}
-        className="w-full mt-4 bg-gray-100 text-gray-700 py-3 rounded-2xl font-semibold"
+        className="mt-4 w-full rounded-xl border border-[#E4E9E3] bg-[#F5F7F3] py-3.5 text-sm font-bold text-[#68746E] transition hover:bg-[#E9EEE5] active:scale-[0.99]"
       >
-        Cancel
+        Cancel ride
       </button>
     </div>
   );
 };
+
+const FaMapMarkerAltFallback = () => (
+  <span className="text-xl text-[#526D18]">⌖</span>
+);
 
 export default CaptainPickupPOP;

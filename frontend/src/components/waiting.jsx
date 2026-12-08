@@ -1,3 +1,4 @@
+
 import React from "react";
 import {
   FaPhoneAlt,
@@ -5,18 +6,22 @@ import {
   FaCircle,
   FaClock,
   FaStar,
+  FaShieldAlt,
 } from "react-icons/fa";
 
 const WaitingForDriver = ({
   ride,
   setDriverFound,
 }) => {
-
   const currentVehicle = {
-    driver: `${ride?.captainId?.fullname?.firstname || ""} ${ride?.captainId?.fullname?.lastname || ""}`,
+    driver: `${ride?.captainId?.fullname?.firstname || ""} ${
+      ride?.captainId?.fullname?.lastname || ""
+    }`.trim() || "Your Captain",
+
     name: ride?.vehicleType || "Car",
-    number: ride?.captainId?.vehicle?.plate || "",
+    number: ride?.captainId?.vehicle?.plate || "Plate unavailable",
     otp: ride?.otp || "----",
+
     arriving: "2 mins away",
     rating: "4.9",
     trips: "324 Trips",
@@ -30,175 +35,361 @@ const WaitingForDriver = ({
   };
 
   return (
-    <div className="w-full h-full bg-white rounded-t-[35px] shadow-2xl flex flex-col">
+    <div className="
+      w-full h-full min-h-0
+      bg-[#171A18]
+      text-white
+      rounded-t-[30px]
+      flex flex-col
+      overflow-hidden
+      border border-white/[0.06]
+      shadow-[0_-12px_50px_rgba(0,0,0,0.25)]
+      md:rounded-[28px]
+    ">
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-y-auto px-4 py-4">
+      {/* Scrollable content */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-5 pb-5">
 
-        {/* Heading */}
-        <div className="flex justify-between items-center mb-3">
+        {/* Header */}
+        <div className="flex items-center justify-between gap-3 mb-5">
           <div>
-            <h1 className="text-xl font-bold text-gray-900">
-              Driver On The Way
+            <p className="text-[10px] font-bold uppercase tracking-[2px] text-[#B7F34A]">
+              Ride confirmed
+            </p>
+
+            <h1 className="text-2xl font-bold tracking-tight mt-1">
+              Captain is on the way
             </h1>
 
-            <p className="text-xs text-gray-500 mt-1">
-              Your ride has been confirmed
+            <p className="text-xs text-[#929B94] mt-1">
+              Your captain has accepted your ride
             </p>
           </div>
 
-          <div className="flex items-center gap-2 bg-green-100 px-3 py-1 rounded-full">
-            <FaCircle className="text-green-500 text-[8px] animate-pulse" />
+          <div className="
+            flex items-center gap-2
+            bg-[#B7F34A]/10
+            border border-[#B7F34A]/20
+            px-3 py-2
+            rounded-full
+          ">
+            <FaCircle className="text-[#B7F34A] text-[7px] animate-pulse" />
 
-            <p className="text-xs font-semibold text-green-700">
+            <span className="text-[10px] font-bold text-[#B7F34A]">
               Live
-            </p>
+            </span>
           </div>
         </div>
 
-        {/* Driver Card */}
-        <div className="bg-white rounded-3xl shadow-md p-3 border border-gray-100">
+        {/* Arrival card */}
+        <div className="
+          rounded-[22px]
+          bg-[#B7F34A]
+          text-[#171A18]
+          p-4
+          flex items-center justify-between
+          gap-3
+        ">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[1.5px] opacity-70">
+              Estimated arrival
+            </p>
 
-          <div className="flex justify-between items-center gap-3">
+            <h2 className="text-2xl font-extrabold mt-1">
+              {currentVehicle.arriving}
+            </h2>
 
+            <p className="text-[11px] font-medium mt-1 opacity-75">
+              Your captain is heading to pickup
+            </p>
+          </div>
+
+          <div className="
+            w-12 h-12
+            rounded-2xl
+            bg-black/10
+            flex items-center justify-center
+          ">
+            <FaClock className="text-xl" />
+          </div>
+        </div>
+
+        {/* Captain card */}
+        <div className="mt-5">
+          <div className="flex items-center justify-between mb-3">
+            <h3 className="text-sm font-bold">
+              Your captain
+            </h3>
+
+            <span className="text-[10px] text-[#929B94]">
+              Ride partner
+            </span>
+          </div>
+
+          <div className="
+            rounded-[22px]
+            bg-[#222723]
+            border border-white/[0.07]
+            p-4
+          ">
             <div className="flex items-center gap-3">
-
-              <div className="bg-gray-100 rounded-2xl p-2">
+              <div className="
+                w-[76px] h-[76px]
+                shrink-0
+                rounded-2xl
+                bg-[#303831]
+                flex items-center justify-center
+                overflow-hidden
+              ">
                 <img
                   src={currentVehicle.image}
-                  alt=""
-                  className="w-16 h-16 object-contain"
+                  alt={currentVehicle.name}
+                  className="w-full h-full object-contain p-1"
                 />
               </div>
 
-              <div>
-                <h2 className="text-base font-bold leading-none capitalize">
+              <div className="flex-1 min-w-0">
+                <h2 className="text-base font-bold capitalize break-words">
                   {currentVehicle.driver}
                 </h2>
 
-                <p className="text-gray-500 text-xs mt-1 capitalize">
+                <p className="text-xs text-[#929B94] capitalize mt-1">
                   {currentVehicle.name}
                 </p>
 
-                <h1 className="text-base font-black mt-2 tracking-wide uppercase">
-                  {currentVehicle.number}
-                </h1>
+                <div className="
+                  inline-flex items-center gap-1.5
+                  mt-2
+                  bg-[#B7F34A]/10
+                  rounded-lg
+                  px-2.5 py-1
+                ">
+                  <FaStar className="text-[#B7F34A] text-[10px]" />
+
+                  <span className="text-[10px] font-bold text-[#B7F34A]">
+                    {currentVehicle.rating}
+                  </span>
+                </div>
               </div>
             </div>
 
-            <div className="bg-amber-100 border border-amber-200 px-3 py-2 rounded-2xl flex flex-col items-center min-w-[85px]">
-              <FaClock className="text-amber-700 text-sm mb-1" />
+            {/* Vehicle number */}
+            <div className="
+              mt-4
+              rounded-xl
+              bg-[#171A18]
+              border border-white/[0.06]
+              px-4 py-3
+              flex items-center justify-between
+              gap-2
+            ">
+              <div>
+                <p className="text-[9px] uppercase tracking-[1.5px] font-semibold text-[#89928B]">
+                  Vehicle number
+                </p>
 
-              <p className="text-[10px] text-gray-500">
-                Arriving
+                <p className="text-sm font-extrabold tracking-[1.5px] uppercase mt-1">
+                  {currentVehicle.number}
+                </p>
+              </div>
+
+              <div className="
+                px-2.5 py-1.5
+                rounded-lg
+                bg-[#B7F34A]/10
+                text-[#B7F34A]
+                text-[10px]
+                font-bold
+              ">
+                {currentVehicle.trips}
+              </div>
+            </div>
+
+            {/* Verification status */}
+            <div className="flex items-center gap-2 mt-3">
+              <FaShieldAlt className="text-[#B7F34A] text-xs" />
+
+              <p className="text-[10px] text-[#929B94]">
+                Captain details are available for your ride
               </p>
+            </div>
+          </div>
+        </div>
 
-              <h2 className="text-xs font-bold text-center">
-                {currentVehicle.arriving}
+        {/* OTP card */}
+        <div className="
+          mt-5
+          rounded-[22px]
+          bg-[#222723]
+          border border-[#B7F34A]/20
+          p-4
+          relative overflow-hidden
+        ">
+          <div className="
+            absolute -right-8 -top-10
+            w-32 h-32
+            rounded-full
+            bg-[#B7F34A]/[0.06]
+            blur-2xl
+          " />
+
+          <div className="relative flex items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <FaShieldAlt className="text-[#B7F34A] text-sm" />
+
+                <p className="text-[10px] font-bold uppercase tracking-[1.5px] text-[#B7F34A]">
+                  Ride verification
+                </p>
+              </div>
+
+              <h2 className="text-sm font-bold mt-3">
+                Your ride OTP
               </h2>
-            </div>
-          </div>
 
-          {/* Driver Stats */}
-          <div className="flex items-center justify-between mt-3 bg-gray-50 rounded-2xl px-3 py-2">
-
-            <div className="flex items-center gap-2">
-              <FaStar className="text-amber-400 text-sm" />
-
-              <p className="font-bold text-xs">
-                {currentVehicle.rating}
+              <p className="text-[10px] text-[#929B94] mt-1">
+                Share this code with your captain
               </p>
             </div>
 
-            <div className="h-4 w-[1px] bg-gray-300"></div>
+            <div className="
+              bg-[#171A18]
+              border border-white/[0.08]
+              rounded-2xl
+              px-4 py-3
+            ">
+              <p className="
+                text-2xl
+                font-extrabold
+                tracking-[5px]
+                text-[#B7F34A]
+              ">
+                {currentVehicle.otp}
+              </p>
+            </div>
+          </div>
 
-            <p className="text-xs font-medium text-gray-600">
-              {currentVehicle.trips}
-            </p>
-
-            <div className="h-4 w-[1px] bg-gray-300"></div>
-
-            <p className="text-xs font-semibold text-green-600">
-              Verified
+          <div className="relative mt-4 border-t border-white/[0.07] pt-3">
+            <p className="text-[10px] text-[#929B94] leading-relaxed">
+              Do not share your OTP until your captain arrives and you are ready to start the ride.
             </p>
           </div>
         </div>
 
-        {/* OTP */}
-        <div className="w-full bg-black text-white rounded-3xl px-4 py-3 flex justify-between items-center mt-4 shadow-lg">
+        {/* Route details */}
+        <div className="mt-5">
+          <h3 className="text-sm font-bold mb-3">
+            Your route
+          </h3>
 
-          <div>
-            <p className="text-[11px] text-gray-300">
-              Share OTP with Driver
-            </p>
+          <div className="
+            rounded-[22px]
+            bg-[#222723]
+            border border-white/[0.07]
+            overflow-hidden
+          ">
+            {/* Pickup */}
+            <div className="flex items-start gap-3 p-4">
+              <div className="
+                w-9 h-9 shrink-0
+                rounded-xl
+                bg-[#B7F34A]/10
+                flex items-center justify-center
+              ">
+                <FaCircle className="text-[#B7F34A] text-[10px]" />
+              </div>
 
-            <h1 className="text-2xl font-black tracking-[6px] mt-1">
-              {currentVehicle.otp}
-            </h1>
-          </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[1px] text-[#89928B] mb-1">
+                  Pickup location
+                </p>
 
-          <div className="bg-white/10 px-3 py-2 rounded-2xl">
-            <p className="text-[11px] text-gray-300">
-              Secure Ride
-            </p>
-          </div>
-        </div>
-
-        {/* Ride Info */}
-        <div className="bg-white rounded-3xl overflow-hidden border border-gray-200 mt-4 shadow-sm">
-
-          <div className="flex items-start gap-3 p-3 border-b border-gray-100">
-
-            <div className="bg-black rounded-full p-2 mt-1">
-              <FaMapMarkerAlt className="text-white text-[10px]" />
+                <p className="text-sm font-semibold text-[#F1F4F1] leading-5 break-words">
+                  {ride?.pickup || "Pickup location unavailable"}
+                </p>
+              </div>
             </div>
 
-            <div className="overflow-hidden">
-              <h3 className="text-[10px] text-gray-500 font-medium">
-                Pickup Location
-              </h3>
+            <div className="flex items-center gap-3 px-4">
+              <div className="w-9 flex justify-center">
+                <div className="h-5 border-l border-dashed border-[#69736B]" />
+              </div>
 
-              <p className="font-semibold text-xs text-gray-900 break-words">
-                {ride?.pickup}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 p-3">
-
-            <div className="bg-green-500 rounded-full p-2 mt-1">
-              <FaMapMarkerAlt className="text-white text-[10px]" />
+              <div className="flex-1 border-t border-white/[0.06]" />
             </div>
 
-            <div className="overflow-hidden">
-              <h3 className="text-[10px] text-gray-500 font-medium">
-                Destination
-              </h3>
+            {/* Destination */}
+            <div className="flex items-start gap-3 p-4">
+              <div className="
+                w-9 h-9 shrink-0
+                rounded-xl
+                bg-[#B7F34A]/10
+                flex items-center justify-center
+              ">
+                <FaMapMarkerAlt className="text-[#B7F34A] text-sm" />
+              </div>
 
-              <p className="font-semibold text-xs text-gray-900 break-words">
-                {ride?.destination}
-              </p>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-semibold uppercase tracking-[1px] text-[#89928B] mb-1">
+                  Destination
+                </p>
+
+                <p className="text-sm font-semibold text-[#F1F4F1] leading-5 break-words">
+                  {ride?.destination || "Destination unavailable"}
+                </p>
+              </div>
             </div>
           </div>
         </div>
 
       </div>
 
-      {/* Bottom Buttons */}
-      <div className="flex gap-3 mt-4 sticky bottom-0 bg-gradient-to-t from-gray-100 via-gray-100 to-transparent pt-3 pb-1">
-
-        <button className="flex-1 bg-black text-white py-3 rounded-2xl text-sm font-semibold flex items-center justify-center gap-2 shadow-lg">
-          <FaPhoneAlt className="text-sm" />
-          Call Driver
+      {/* Fixed bottom actions */}
+      <div className="
+        shrink-0
+        px-5 pt-3
+        pb-[max(16px,env(safe-area-inset-bottom))]
+        bg-[#171A18]
+        border-t border-white/[0.07]
+        flex gap-3
+      ">
+        <button
+          type="button"
+          className="
+            flex-1 min-h-[52px]
+            bg-[#B7F34A]
+            text-[#171A18]
+            rounded-2xl
+            text-sm font-extrabold
+            flex items-center justify-center gap-2
+            hover:bg-[#C8F875]
+            active:scale-[0.98]
+            transition-all duration-200
+          "
+        >
+          <FaPhoneAlt className="text-xs" />
+          Call captain
         </button>
 
         <button
+          type="button"
           onClick={() => setDriverFound(false)}
-          className="px-5 bg-red-100 text-red-600 rounded-2xl text-sm font-bold"
+          className="
+            px-5 min-h-[52px]
+            rounded-2xl
+            bg-white/[0.06]
+            border border-white/[0.1]
+            text-[#D1D8D2]
+            text-sm font-bold
+            hover:bg-red-500/10
+            hover:text-red-400
+            hover:border-red-400/30
+            active:scale-[0.98]
+            transition-all duration-200
+          "
         >
           Cancel
         </button>
-
       </div>
     </div>
   );

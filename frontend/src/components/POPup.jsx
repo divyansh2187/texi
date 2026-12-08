@@ -7,6 +7,7 @@ import {
   FaClock,
   FaTimes,
   FaUser,
+  FaArrowRight,
 } from "react-icons/fa";
 
 const POPup = ({ ride, setridePOPup, confirmRide }) => {
@@ -15,169 +16,172 @@ const POPup = ({ ride, setridePOPup, confirmRide }) => {
   }`.trim();
 
   return (
-    <div
-      className="
-        w-full
-        h-auto
-        max-h-[90vh]
-        md:max-h-[calc(100dvh-2.5rem)]
-        overflow-y-auto
-        overscroll-contain
-        bg-white
-        rounded-t-[32px]
-        md:rounded-3xl
-        px-4 py-5
-        md:p-5
-        shadow-[0_-10px_30px_rgba(0,0,0,0.12)]
-        md:shadow-2xl
-        border border-gray-100
-        flex flex-col
-        md:gap-1
-      "
-    >
-      {/* MOBILE DRAG HANDLE */}
-      <div className="md:hidden w-14 h-1.5 bg-gray-300 rounded-full mx-auto mb-4" />
+    <div className="flex max-h-[90vh] w-full flex-col overflow-y-auto overscroll-contain rounded-t-[28px] border border-[#E4E9E3] bg-white px-5 py-5 shadow-[0_-12px_40px_rgba(23,33,29,0.14)] md:max-h-[calc(100dvh-2.5rem)] md:rounded-3xl md:p-6">
+      {/* Mobile drag handle */}
+      <div className="mx-auto mb-5 h-1.5 w-12 shrink-0 rounded-full bg-[#DCE2DA] md:hidden" />
 
-      {/* HEADER */}
-      <div className="flex items-center justify-between gap-3">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-gray-500 font-medium">
-            NEW RIDE REQUEST
-          </p>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-[#8AAE27]" />
+            <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#849087]">
+              New ride request
+            </p>
+          </div>
 
-          <h1 className="text-3xl md:text-2xl font-bold text-[#111827] mt-1">
+          <h1 className="mt-2 text-4xl font-black tracking-tight text-[#17211D]">
             ₹{ride?.fare ?? "--"}
           </h1>
 
-          <p className="text-xs text-gray-400 mt-1">
+          <p className="mt-1 text-xs text-[#849087]">
             Estimated ride fare
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="bg-red-50 border border-red-100 text-red-500 px-3 py-2 rounded-xl">
-            <div className="flex items-center gap-2">
-              <FaClock className="text-xs" />
-              <p className="text-sm font-semibold">15s</p>
-            </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex items-center gap-2 rounded-xl border border-[#F1D9D6] bg-[#FFF3F1] px-3 py-2.5 text-[#B64C40]">
+            <FaClock className="text-xs" />
+            <span className="text-sm font-bold">15s</span>
           </div>
 
           <button
+            type="button"
             onClick={() => setridePOPup(false)}
-            className="hidden md:flex w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 items-center justify-center text-gray-600"
+            className="hidden h-9 w-9 items-center justify-center rounded-full bg-[#F1F3EF] text-[#68746E] transition hover:bg-[#E5E9E1] md:flex"
             aria-label="Close ride request"
           >
-            <FaTimes />
+            <FaTimes className="text-sm" />
           </button>
         </div>
       </div>
 
-      {/* PASSENGER INFORMATION */}
-      <div className="mt-5 md:mt-4 bg-yellow-50 border border-yellow-100 rounded-2xl p-3 flex items-center gap-3">
+      {/* Passenger information */}
+      <div className="mt-5 flex items-center gap-3 rounded-2xl border border-[#E6EDDA] bg-[#F5F8EF] p-3">
         <img
-          className="w-12 h-12 rounded-xl object-cover shrink-0"
+          className="h-12 w-12 shrink-0 rounded-xl object-cover"
           src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=400"
           alt="Passenger"
         />
 
-        <div className="flex-1 min-w-0">
-          <h2 className="text-sm font-bold text-[#111827] capitalize truncate">
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-sm font-bold capitalize text-[#17211D]">
             {passengerName || "Passenger"}
           </h2>
 
-          <p className="text-xs text-gray-500 mt-1 truncate">
+          <p className="mt-1 truncate text-xs text-[#849087]">
             {ride?.userId?.email || "Passenger"}
           </p>
         </div>
 
-        <div className="flex items-center gap-1 text-xs text-gray-500 shrink-0">
-          <FaUser />
+        <div className="flex shrink-0 items-center gap-1.5 rounded-lg bg-white px-2.5 py-2 text-[11px] font-semibold text-[#68746E]">
+          <FaUser className="text-[#758C32]" />
           Passenger
         </div>
       </div>
 
-      {/* PICKUP */}
-      <div className="mt-5 md:mt-4">
-        <p className="text-[10px] font-bold tracking-widest text-gray-400 mb-2">
-          PICKUP LOCATION
-        </p>
+      {/* Route details */}
+      <div className="mt-5">
+        <h3 className="mb-3 text-sm font-bold text-[#17211D]">
+          Trip route
+        </h3>
 
-        <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 flex items-start gap-3">
-          <div className="bg-[#111827] p-2 rounded-lg shrink-0">
-            <FaLocationArrow className="text-white text-xs" />
+        <div className="rounded-2xl border border-[#E4E9E3] bg-white p-4">
+          <div className="relative space-y-5">
+            <div className="absolute bottom-3 left-[9px] top-3 border-l border-dashed border-[#C9D4C4]" />
+
+            {/* Pickup */}
+            <div className="relative flex items-start gap-3">
+              <div className="z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#17211D] ring-4 ring-white">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D7F36A]" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#849087]">
+                  Pickup location
+                </p>
+
+                <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-[#17211D]">
+                  {ride?.pickup || "Pickup location"}
+                </p>
+              </div>
+
+              <FaLocationArrow className="mt-1 shrink-0 text-xs text-[#758C32]" />
+            </div>
+
+            {/* Destination */}
+            <div className="relative flex items-start gap-3">
+              <div className="z-10 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D7F36A] ring-4 ring-white">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#17211D]" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-[#849087]">
+                  Destination
+                </p>
+
+                <p className="mt-1 break-words text-sm font-semibold leading-relaxed text-[#17211D]">
+                  {ride?.destination || "Destination"}
+                </p>
+              </div>
+
+              <FaMapMarkerAlt className="mt-1 shrink-0 text-xs text-[#758C32]" />
+            </div>
           </div>
-
-          <h2 className="text-sm font-semibold text-[#111827] leading-5 min-w-0 break-words">
-            {ride?.pickup || "Pickup location"}
-          </h2>
         </div>
       </div>
 
-      {/* DESTINATION */}
-      <div className="mt-3">
-        <p className="text-[10px] font-bold tracking-widest text-gray-400 mb-2">
-          DESTINATION
-        </p>
-
-        <div className="bg-gray-50 border border-gray-100 rounded-xl p-3 flex items-start gap-3">
-          <div className="bg-yellow-400 p-2 rounded-lg shrink-0">
-            <FaMapMarkerAlt className="text-[#111827] text-xs" />
-          </div>
-
-          <h2 className="text-sm font-semibold text-[#111827] leading-5 min-w-0 break-words">
-            {ride?.destination || "Destination"}
-          </h2>
-        </div>
-      </div>
-
-      {/* RIDE DETAILS */}
-      <div className="grid grid-cols-3 gap-2 mt-4 md:gap-3">
-        <div className="bg-[#111827] rounded-xl py-3 text-center text-white min-w-0">
-          <h1 className="text-sm font-bold">
+      {/* Ride details */}
+      <div className="mt-4 grid grid-cols-3 gap-2">
+        <div className="min-w-0 rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
+          <h2 className="text-sm font-bold">
             {ride?.distance ?? "--"} KM
-          </h1>
-          <p className="text-[10px] text-gray-400 mt-1">
+          </h2>
+          <p className="mt-1 text-[10px] font-medium text-white/50">
             Distance
           </p>
         </div>
 
-        <div className="bg-[#111827] rounded-xl py-3 text-center text-white min-w-0">
-          <h1 className="text-sm font-bold">
+        <div className="min-w-0 rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
+          <h2 className="text-sm font-bold">
             {ride?.duration ?? "--"} Min
-          </h1>
-          <p className="text-[10px] text-gray-400 mt-1">
-            Ride Time
+          </h2>
+          <p className="mt-1 text-[10px] font-medium text-white/50">
+            Ride time
           </p>
         </div>
 
-        <div className="bg-[#111827] rounded-xl py-3 text-center text-white min-w-0">
-          <div className="flex items-center justify-center gap-1">
-            <FaMoneyBillWave className="text-yellow-400 text-xs" />
-            <h1 className="text-sm font-bold">Cash</h1>
+        <div className="min-w-0 rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
+          <div className="flex items-center justify-center gap-1.5">
+            <FaMoneyBillWave className="text-xs text-[#D7F36A]" />
+            <h2 className="text-sm font-bold">Cash</h2>
           </div>
-          <p className="text-[10px] text-gray-400 mt-1">
+          <p className="mt-1 text-[10px] font-medium text-white/50">
             Payment
           </p>
         </div>
       </div>
 
-      {/* ACTION BUTTONS */}
-      <div className="flex gap-3 mt-5 pt-1 md:mt-4 md:gap-3">
+      {/* Actions */}
+      <div className="mt-5 flex gap-3 border-t border-[#EDF0EA] pt-4">
         <button
+          type="button"
           onClick={() => setridePOPup(false)}
-          className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-3 rounded-xl font-semibold text-sm transition"
+          className="flex-1 rounded-xl border border-[#E4E9E3] bg-white px-4 py-3.5 text-sm font-bold text-[#68746E] transition hover:bg-[#F5F7F3] active:scale-[0.98]"
         >
           Ignore
         </button>
 
         <button
+          type="button"
           onClick={() => {
             setridePOPup(false);
             confirmRide(ride?._id);
           }}
-          className="flex-1 bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] transition-all text-[#111827] py-3 rounded-xl font-bold text-sm shadow-md"
+          className="flex flex-[1.5] items-center justify-center gap-2 rounded-xl bg-[#D7F36A] px-4 py-3.5 text-sm font-extrabold text-[#17211D] shadow-sm transition hover:bg-[#C9E85A] active:scale-[0.98]"
         >
           Accept Ride
+          <FaArrowRight className="text-xs" />
         </button>
       </div>
     </div>

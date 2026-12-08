@@ -1,6 +1,6 @@
 
 import React from "react";
-import { FaMapMarkerAlt } from "react-icons/fa";
+import { FaMapMarkerAlt, FaArrowRight, FaLocationArrow } from "react-icons/fa";
 
 const Suggestion = ({
   suggestions = [],
@@ -21,59 +21,53 @@ const Suggestion = ({
 
   return (
     <div className="w-full">
-
       {suggestions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
-          <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mb-3">
-            <FaMapMarkerAlt className="text-gray-500 text-lg" />
+        <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EFF7D9]">
+            <FaMapMarkerAlt className="text-xl text-[#526D18]" />
           </div>
 
-          <p className="text-sm font-semibold text-gray-800">
+          <h3 className="text-sm font-bold text-[#17211D]">
             No locations found
-          </p>
+          </h3>
 
-          <p className="text-xs text-gray-400 mt-1">
-            Start typing to find a location
+          <p className="mt-1.5 max-w-[220px] text-xs leading-relaxed text-[#849087]">
+            Start typing a location name or address to see suggestions
           </p>
         </div>
       ) : (
-        <div className="w-full divide-y divide-gray-100">
-
+        <div className="w-full divide-y divide-[#EDF0EA]">
           {suggestions.map((item) => (
             <button
               key={item.place_id}
               type="button"
               onClick={() => handleSelect(item)}
-              className="group w-full flex items-center gap-3 px-2 py-3 text-left transition-colors hover:bg-gray-50 active:bg-gray-100 md:px-3 md:py-3"
+              className="group flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left transition-all duration-200 hover:bg-[#F5F8EF] active:scale-[0.99] md:px-4"
             >
-
-              {/* Location Icon */}
-              <div className="w-10 h-10 shrink-0 rounded-xl bg-gray-100 flex items-center justify-center text-gray-700 group-hover:bg-gray-900 group-hover:text-white transition-colors">
-                <FaMapMarkerAlt className="text-sm" />
+              {/* Location icon */}
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F3ED] text-[#526D18] transition-colors duration-200 group-hover:bg-[#D7F36A] group-hover:text-[#17211D]">
+                <FaMapMarkerAlt className="text-base" />
               </div>
 
-              {/* Location Details */}
-              <div className="flex-1 min-w-0">
-                <h2 className="text-sm font-semibold text-gray-900 truncate">
+              {/* Location details */}
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-sm font-bold text-[#17211D]">
                   {item.title}
                 </h2>
 
-                <p className="text-xs text-gray-500 truncate mt-1">
+                <p className="mt-1 truncate text-xs text-[#849087]">
                   {item.address}
                 </p>
               </div>
 
-              {/* Arrow */}
-              <span className="text-gray-300 text-lg shrink-0 group-hover:text-gray-700">
-                ›
-              </span>
-
+              {/* Select indicator */}
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#A0AAA0] transition-all group-hover:bg-[#D7F36A] group-hover:text-[#17211D]">
+                <FaArrowRight className="text-xs" />
+              </div>
             </button>
           ))}
-
         </div>
       )}
-
     </div>
   );
 };
