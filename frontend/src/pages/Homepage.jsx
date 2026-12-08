@@ -868,109 +868,180 @@ const Homepage = () => {
         </main>
       </div>
 
+     
       {/* ================================================== */}
-      {/* ORIGINAL MOBILE LAYOUT - PRESERVED */}
+      {/* REDESIGNED MOBILE LAYOUT */}
       {/* ================================================== */}
 
-      <div className="md:hidden">
-        <div className="">
-          {/* Top Navbar */}
-          <div className="w-full mt-1 ml-1 flex absolute justify-between z-20 pointer-events-none">
-            <h1 className="font-light text-black text-3xl sm:text-4xl">
-              Texi
-            </h1>
+      <div className="md:hidden fixed inset-0 h-[100dvh] w-full overflow-hidden bg-[#f5f5f2]">
 
-            <button
-              onClick={handleLogout}
-              className="mr-3 px-4 py-2 bg-black text-white rounded-lg text-sm font-semibold pointer-events-auto"
-            >
-              Logout
-            </button>
-          </div>
+        {/* Interactive Map */}
+        <div className="absolute inset-0 z-0">
+          <RideMap
+            currentLocation={currentLocation}
+            pickupCoordinates={rideEstimate?.data?.pickupCoordinates}
+            destinationCoordinates={
+              rideEstimate?.data?.destinationCoordinates
+            }
+            routeCoordinates={rideEstimate?.data?.routeCoordinates || []}
+          />
+        </div>
 
-          {/* Interactive Map Background */}
-          <div className="absolute inset-0 z-0 h-screen w-full">
-            <RideMap
-              currentLocation={currentLocation}
-              pickupCoordinates={rideEstimate?.data?.pickupCoordinates}
-              destinationCoordinates={
-                rideEstimate?.data?.destinationCoordinates
-              }
-              routeCoordinates={rideEstimate?.data?.routeCoordinates || []}
-            />
-          </div>
-
-          {/* Main Panel */}
-          <div className="h-screen w-full top-0 flex flex-col justify-end absolute z-10 pointer-events-none">
-            <div className="p-2 h-[30%] relative w-full bg-white rounded-t-4xl pointer-events-auto">
-              <div className="w-full flex justify-between items-center">
-                <h1 className="text-2xl font-bold ml-5 mt-4">
-                  Find a ride
-                </h1>
-
-                <SlArrowDown
-                  ref={panelcloseref}
-                  onClick={() => {
-                    setpanelOpen(false);
-                  }}
-                  className="mt-2 mr-5 opacity-0 text-amber-700"
-                />
-              </div>
-
-              <div className="h-15 w-1 bg-gray-700 absolute rounded-full top-[39%] left-[15%]"></div>
-
-              <div className="h-[50%] ml-5 mr-5 mt-2 flex flex-col gap-2">
-                <form
-                  onSubmit={(e) => e.preventDefault()}
-                  className="flex gap-3 flex-col mt-3"
-                >
-                  <input
-                    type="text"
-                    className="p-3 bg-gray-100 rounded-lg w-full text-center"
-                    placeholder="add a pickup location"
-                    value={pickup}
-                    onChange={(e) => setPickup(e.target.value)}
-                    onClick={() => {
-                      setpanelOpen(true);
-                      setActiveField("pickup");
-                    }}
-                  />
-
-                  <input
-                    type="text"
-                    className="p-3 bg-gray-100 rounded-lg w-full text-center"
-                    placeholder="enter your destination"
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    onClick={() => {
-                      setpanelOpen(true);
-                      setActiveField("destination");
-                    }}
-                  />
-
-                  <button
-                    type="button"
-                    disabled={loading}
-                    onClick={() => {
-                      handleFindRide();
-                      setpanelOpen(false);
-                    }}
-                    className={`bg-amber-700 text-white p-3 rounded-lg w-full mt-2 ${loading
-                      ? "cursor-not-allowed opacity-50"
-                      : "hover:bg-amber-800 transition-all duration-300"
-                      }`}
-                  >
-                    {loading ? "Finding..." : "Find a Ride"}
-                  </button>
-                </form>
-              </div>
+        {/* Top Navigation */}
+        <header
+          className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-5 pb-4"
+          style={{ paddingTop: "max(env(safe-area-inset-top), 14px)" }}
+        >
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-black flex items-center justify-center shadow-lg">
+              <FaLocationArrow className="text-white text-lg" />
             </div>
 
-            {/* Suggestion Panel */}
-            <div
-              ref={panelref}
-              className="w-full bg-gray-100 p-1 h-0 overflow-hidden pointer-events-auto"
-            >
+            <div>
+              <h1 className="text-[26px] font-bold tracking-tight text-gray-950 leading-none">
+                texi
+              </h1>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-gray-500 mt-1">
+                Move freely
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="px-4 py-2.5 rounded-xl bg-white/95 backdrop-blur-md border border-gray-200 shadow-sm text-sm font-semibold text-gray-900 active:scale-95 transition"
+          >
+            Logout
+          </button>
+        </header>
+
+        {/* Bottom Booking Interface */}
+        <div className="absolute inset-0 z-10 flex flex-col justify-end pointer-events-none">
+
+          {/* Booking Form */}
+          <section className="h-[30%] shrink-0 w-full bg-white rounded-t-[30px] px-5 pt-5 pb-3 shadow-[0_-8px_35px_rgba(0,0,0,0.10)] pointer-events-auto">
+
+            {/* Heading */}
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">
+                  Your next journey
+                </p>
+
+                <h2 className="text-[23px] font-bold tracking-tight text-gray-950 mt-1">
+                  Where to?
+                </h2>
+              </div>
+
+              <button
+                type="button"
+                ref={panelcloseref}
+                onClick={() => setpanelOpen(false)}
+                aria-label="Close suggestions"
+                className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 opacity-0"
+              >
+                <SlArrowDown />
+              </button>
+            </div>
+
+            {/* Location Inputs */}
+            <div className="relative">
+
+              {/* Connecting Line */}
+              <div className="absolute left-[13px] top-[22px] bottom-[22px] w-px border-l-2 border-dashed border-gray-300" />
+
+              <form
+                onSubmit={(e) => e.preventDefault()}
+                className="flex flex-col gap-2"
+              >
+
+                {/* Pickup */}
+                <div className="relative flex items-center gap-3">
+                  <div className="w-[27px] h-[27px] shrink-0 rounded-full border-[2.5px] border-gray-900 bg-white flex items-center justify-center z-10">
+                    <div className="w-2 h-2 rounded-full bg-gray-900" />
+                  </div>
+
+                  <input
+                    type="text"
+                    value={pickup}
+                    onChange={(e) => setPickup(e.target.value)}
+                    onFocus={() => {
+                      setActiveField("pickup");
+                      setpanelOpen(true);
+                    }}
+                    placeholder="Enter pickup location"
+                    className="flex-1 min-w-0 h-[46px] px-4 bg-[#f5f5f3] rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none border border-transparent focus:border-gray-400 focus:bg-white transition"
+                  />
+                </div>
+
+                {/* Destination */}
+                <div className="relative flex items-center gap-3">
+                  <div className="w-[27px] h-[27px] shrink-0 rounded-full bg-[#B94E0B] flex items-center justify-center z-10">
+                    <div className="w-2 h-2 rounded-full bg-white" />
+                  </div>
+
+                  <input
+                    type="text"
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                    onFocus={() => {
+                      setActiveField("destination");
+                      setpanelOpen(true);
+                    }}
+                    placeholder="Where are you going?"
+                    className="flex-1 min-w-0 h-[46px] px-4 bg-[#f5f5f3] rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none border border-transparent focus:border-gray-400 focus:bg-white transition"
+                  />
+                </div>
+
+                {/* Find Ride */}
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    handleFindRide();
+                    setpanelOpen(false);
+                  }}
+                  className="w-full h-[46px] mt-1 rounded-xl bg-[#171717] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition disabled:opacity-50"
+                >
+                  {loading ? (
+                    "Calculating your route..."
+                  ) : (
+                    <>
+                      Find a ride
+                      <FaLocationArrow className="text-xs" />
+                    </>
+                  )}
+                </button>
+
+              </form>
+            </div>
+
+            {/* Error Message */}
+            {error && (
+              <p className="text-xs text-red-600 mt-2 px-1">
+                {error}
+              </p>
+            )}
+          </section>
+
+          {/* Address Suggestions */}
+          <div
+            ref={panelref}
+            className="w-full h-0 shrink-0 overflow-hidden bg-white pointer-events-auto"
+          >
+            <div className="h-full overflow-y-auto overscroll-contain px-4 pt-3 pb-5">
+              <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto mb-4" />
+
+              <div className="mb-3 px-1">
+                <h3 className="text-lg font-bold text-gray-900">
+                  Choose a location
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  Select a suggested address
+                </p>
+              </div>
+
               <Suggestion
                 suggestions={suggestions}
                 activeField={activeField}
@@ -980,51 +1051,51 @@ const Homepage = () => {
               />
             </div>
           </div>
-
-          {/* Vehicle Panel */}
-          <div>
-            <VehiclePanel
-              vehicalpanelref={vehicalpanelref}
-              setvehicalpanel={setvehicalpanel}
-              selectedVehicle={selectedVehicle}
-              setSelectedVehicle={setSelectedVehicle}
-              confirmRide={confirmRide1}
-              setConfirmRide={setConfirmRide1}
-              rideEstimate={rideEstimate}
-              setpanelOpen={setpanelOpen}
-            />
-          </div>
-
-          {/* Confirm Ride Panel */}
-          <div
-            ref={confirmrideref}
-            className="fixed w-full h-[52%] z-20 bottom-0 translate-y-full px-3 pb-3"
-          >
-            <ConfirmRide
-              setConfirmRide={setConfirmRide1}
-              creatingRide={creatingRide}
-              selectedVehicle={selectedVehicle}
-              setLookingForDriver={setLookingForDriver}
-              pickup={pickup}
-              destination={destination}
-              rideEstimate={rideEstimate}
-              handleCreateRide={handleCreateRide}
-              setvehicalpanel={setvehicalpanel}
-            />
-          </div>
-
-          {/* Looking For Driver Panel */}
-          <div
-            ref={lookingref}
-            className="w-full translate-y-full h-[52%] fixed bottom-0 z-30 px-3 pb-3"
-          >
-            <LookingForDriver
-              selectedVehicle={selectedVehicle}
-              setLookingForDriver={setLookingForDriver}
-            />
-          </div>
         </div>
+
+        {/* Vehicle Selection */}
+        <VehiclePanel
+          vehicalpanelref={vehicalpanelref}
+          setvehicalpanel={setvehicalpanel}
+          selectedVehicle={selectedVehicle}
+          setSelectedVehicle={setSelectedVehicle}
+          confirmRide={confirmRide1}
+          setConfirmRide={setConfirmRide1}
+          rideEstimate={rideEstimate}
+          setpanelOpen={setpanelOpen}
+        />
+
+        {/* Confirm Ride */}
+        <div
+          ref={confirmrideref}
+          className="fixed w-full h-[52%] z-20 bottom-0 translate-y-full px-3 pb-3"
+        >
+          <ConfirmRide
+            setConfirmRide={setConfirmRide1}
+            creatingRide={creatingRide}
+            selectedVehicle={selectedVehicle}
+            setLookingForDriver={setLookingForDriver}
+            pickup={pickup}
+            destination={destination}
+            rideEstimate={rideEstimate}
+            handleCreateRide={handleCreateRide}
+            setvehicalpanel={setvehicalpanel}
+          />
+        </div>
+
+        {/* Looking For Driver */}
+        <div
+          ref={lookingref}
+          className="fixed bottom-0 left-0 w-full h-[52%] z-30 translate-y-full px-3 pb-3"
+        >
+          <LookingForDriver
+            selectedVehicle={selectedVehicle}
+            setLookingForDriver={setLookingForDriver}
+          />
+        </div>
+
       </div>
+
     </>
   );
 };

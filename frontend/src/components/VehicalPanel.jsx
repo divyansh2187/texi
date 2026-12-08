@@ -1,5 +1,6 @@
+
 import React from "react";
-import { FaUser, FaTimes } from "react-icons/fa";
+import { FaUser, FaTimes, FaRoute, FaClock } from "react-icons/fa";
 
 const VehiclePanel = ({
   vehicalpanelref,
@@ -9,209 +10,178 @@ const VehiclePanel = ({
   confirmRide,
   setConfirmRide,
   rideEstimate,
-  setpanelOpen
+  setpanelOpen,
 }) => {
+  const formatDuration = (minutes) => {
+    if (!minutes) return "--";
 
-const formatDuration = (minutes) => {
-  if (!minutes) return "--";
+    if (minutes < 60) return `${Math.round(minutes)} mins`;
 
-  if (minutes < 60) {
-    return `${Math.round(minutes)} mins`;
-  }
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = Math.round(minutes % 60);
 
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = Math.round(minutes % 60);
+    if (!remainingMinutes) return `${hours} hr${hours > 1 ? "s" : ""}`;
 
-  if (remainingMinutes === 0) {
-    return `${hours} hr${hours > 1 ? "s" : ""}`;
-  }
+    return `${hours} hr${hours > 1 ? "s" : ""} ${remainingMinutes} min`;
+  };
 
-  return `${hours} hr${hours > 1 ? "s" : ""} ${remainingMinutes} min`;
-};
+  const vehicles = [
+    {
+      id: "car",
+      name: "TexiGo",
+      description: "Affordable, comfortable rides",
+      capacity: 4,
+      fare: rideEstimate?.data?.fare?.car,
+      image:
+        "https://tb-static.uber.com/prod/udam-assets/50b5e341-5426-42fd-acfe-037d63333de5.png",
+    },
+    {
+      id: "motorcycle",
+      name: "Moto",
+      description: "Quick rides through the city",
+      capacity: 1,
+      fare: rideEstimate?.data?.fare?.motorcycle,
+      image:
+        "https://cn-geo1.uber.com/image-proc/crop/resizecrop/udam/format=auto/width=552/height=552/srcb64=aHR0cHM6Ly90Yi1zdGF0aWMudWJlci5jb20vcHJvZC91ZGFtLWFzc2V0cy85NTM4NTEyZC1mNzMtYmQ1MS05Y2VmZjRlMjU0ZjEucG5n",
+    },
+    {
+      id: "auto",
+      name: "Auto",
+      description: "Budget-friendly everyday rides",
+      capacity: 3,
+      fare: rideEstimate?.data?.fare?.auto,
+      image:
+        "https://tb-static.uber.com/prod/udam-assets/4e718d5c-e431-59c5-acb5-ac40c26c24df.webp",
+    },
+  ];
 
-
+  const selectVehicle = (vehicleId) => {
+    setSelectedVehicle(vehicleId);
+    setConfirmRide(true);
+    setvehicalpanel(false);
+  };
 
   return (
-   <div
-  ref={vehicalpanelref}
-  style={{ transform: "translateY(100%)" }}
-  className="w-full fixed bottom-0 left-0 z-20 bg-white rounded-t-3xl px-3 py-6 shadow-2xl"
->
-      {/* Top Area */}
-      <div className="relative mb-6 bg-amber-200 flex justify-between items-center px-5 py-4 rounded-2xl">
-        <h1 className="text-2xl font-bold text-gray-900">
-          Choose A Vehicle
-        </h1>
+    <div
+      ref={vehicalpanelref}
+      style={{ transform: "translateY(100%)" }}
+      className="fixed bottom-0 left-0 z-20 w-full
+                 max-h-[85dvh] overflow-hidden
+                 rounded-t-[28px] bg-white shadow-2xl
+                 flex flex-col
+                 px-5 pt-5 pb-[max(16px,env(safe-area-inset-bottom))]
+                 md:max-h-[90vh] md:rounded-2xl md:px-5 md:py-5"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-5 shrink-0">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[1.5px] text-gray-400">
+            Find your ride
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+            Choose a vehicle
+          </h1>
+        </div>
 
         <button
+          type="button"
+          aria-label="Close vehicle selection"
           onClick={() => {
-            setvehicalpanel(false)
-            setpanelOpen(true)
+            setvehicalpanel(false);
+            setpanelOpen(true);
           }}
-          className="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white transition-all duration-300 flex items-center justify-center text-gray-700"
+          className="w-10 h-10 flex items-center justify-center rounded-full
+                     bg-gray-100 text-gray-700 hover:bg-gray-200
+                     active:scale-95 transition"
         >
           <FaTimes />
         </button>
       </div>
 
-      <div className="mb-5 flex items-center justify-between rounded-2xl bg-gray-100 px-5 py-3">
-  <div>
-    <p className="text-xs text-gray-500">Distance</p>
-    <h3 className="text-lg font-semibold text-gray-900">
-      {rideEstimate?.data?.distance?.kilometers ?? "--"} km
-    </h3>
-  </div>
-
-  <div className="h-10 w-px bg-gray-300"></div>
-
-  <div>
-    <p className="text-xs text-gray-500">Estimated Time</p>
-    <h3 className="text-lg font-semibold text-gray-900">
-      {formatDuration(rideEstimate?.data?.duration?.minutes)}
-    </h3>
-  </div>
-</div>
-
-      {/* Vehicle List */}
-      <div className="flex flex-col gap-4">
-        {/* Car */}
-        <div
-          onClick={() => {
-            setSelectedVehicle("car");
-            setConfirmRide(true);
-            setvehicalpanel(false);
-          }}
-          className={`w-full rounded-2xl px-4 py-3 flex items-center justify-between bg-white cursor-pointer transition-all duration-200 ${
-            selectedVehicle === "car"
-              ? "border-2 border-amber-300 shadow-lg scale-[1.01]"
-              : "border border-gray-200 hover:border-black hover:shadow-md"
-          }`}
-        >
-          <div className="flex items-center gap-4">
-            <img
-              src="https://tb-static.uber.com/prod/udam-assets/50b5e341-5426-42fd-acfe-037d63333de5.png"
-              alt="TexiGo"
-              className="h-16 w-16 object-contain"
-            />
-
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  TexiGo
-                </h2>
-
-                <span className="flex items-center gap-1 text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-700">
-                  <FaUser className="text-[10px]" />
-                  4
-                </span>
-              </div>
-
-
-              <p className="text-xs text-gray-500">
-                Affordable, compact rides
-              </p>
-
-              
-            </div>
+      {/* Trip information */}
+      <div className="grid grid-cols-2 gap-3 mb-5 shrink-0">
+        <div className="rounded-2xl bg-gray-50 border border-gray-100 p-3">
+          <div className="flex items-center gap-2 text-gray-400 mb-1">
+            <FaRoute className="text-xs" />
+            <span className="text-xs font-medium">Distance</span>
           </div>
-
-          <h3 className="text-lg font-bold text-gray-900">
-            ₹{rideEstimate?.data?.fare?.car ?? "--"}
-          </h3>
+          <p className="text-lg font-bold text-gray-900">
+            {rideEstimate?.data?.distance?.kilometers ?? "--"} km
+          </p>
         </div>
 
-        {/* Motorcycle */}
-        <div
-          onClick={() => {
-            setSelectedVehicle("motorcycle");
-            setConfirmRide(true);
-            setvehicalpanel(false);
-          }}
-          className={`w-full rounded-2xl px-4 py-3 flex items-center justify-between bg-white cursor-pointer transition-all duration-200 ${
-            selectedVehicle === "motorcycle"
-              ? "border-2 border-amber-300 shadow-lg scale-[1.01]"
-              : "border border-gray-200 hover:border-black hover:shadow-md"
-          }`}
-        >
-          <div className="flex items-center gap-4">
-            <img
-              src="https://cn-geo1.uber.com/image-proc/crop/resizecrop/udam/format=auto/width=552/height=552/srcb64=aHR0cHM6Ly90Yi1zdGF0aWMudWJlci5jb20vcHJvZC91ZGFtLWFzc2V0cy85NTM4NTEyZC1mZGUxLTRmNzMtYmQ1MS05Y2VmZjRlMjU0ZjEucG5n"
-              alt="Motorcycle"
-              className="h-14 w-14 object-contain"
-            />
-
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  Moto
-                </h2>
-
-                <span className="flex items-center gap-1 text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-700">
-                  <FaUser className="text-[10px]" />
-                  1
-                </span>
-              </div>
-
-            
-
-              <p className="text-xs text-gray-500">
-                Quick & affordable bike rides
-              </p>
-
-             
-            </div>
+        <div className="rounded-2xl bg-gray-50 border border-gray-100 p-3">
+          <div className="flex items-center gap-2 text-gray-400 mb-1">
+            <FaClock className="text-xs" />
+            <span className="text-xs font-medium">Estimated time</span>
           </div>
-
-          <h3 className="text-lg font-bold text-gray-900">
-            ₹{rideEstimate?.data?.fare?.motorcycle ?? "--"}
-          </h3>
+          <p className="text-lg font-bold text-gray-900">
+            {formatDuration(rideEstimate?.data?.duration?.minutes)}
+          </p>
         </div>
+      </div>
 
-        {/* Auto */}
-        <div
-          onClick={() => {
-            setSelectedVehicle("auto");
-            setConfirmRide(true);
-            setvehicalpanel(false);
-          }}
-          className={`w-full rounded-2xl px-4 py-3 flex items-center justify-between bg-white cursor-pointer transition-all duration-200 ${
-            selectedVehicle === "auto"
-              ? "border-2 border-amber-300 shadow-lg scale-[1.01]"
-              : "border border-gray-200 hover:border-black hover:shadow-md"
-          }`}
-        >
-          <div className="flex items-center gap-4">
-            <img
-              src="https://tb-static.uber.com/prod/udam-assets/4e718d5c-e431-59c5-acb5-ac40c26c24df.webp"
-              alt="Auto"
-              className="h-15 w-15 object-contain"
-            />
+      {/* Vehicle list */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-2">
+        <div className="flex flex-col gap-3">
+          {vehicles.map((vehicle) => {
+            const isSelected = selectedVehicle === vehicle.id;
 
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  Auto
-                </h2>
+            return (
+              <button
+                key={vehicle.id}
+                type="button"
+                onClick={() => selectVehicle(vehicle.id)}
+                aria-pressed={isSelected}
+                className={`w-full min-h-[94px] rounded-2xl p-3
+                            flex items-center gap-3 text-left
+                            transition-all duration-200
+                            active:scale-[0.99]
+                            ${
+                              isSelected
+                                ? "border-2 border-[#B94E0B] bg-orange-50/50"
+                                : "border border-gray-200 bg-white hover:border-gray-400"
+                            }`}
+              >
+                <div className="w-[76px] h-[68px] shrink-0 flex items-center justify-center">
+                  <img
+                    src={vehicle.image}
+                    alt={vehicle.name}
+                    className="w-full h-full object-contain"
+                  />
+                </div>
 
-                <span className="flex items-center gap-1 text-xs bg-gray-100 px-2 py-1 rounded-full text-gray-700">
-                  <FaUser className="text-[10px]" />
-                  3
-                </span>
-              </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-base font-bold text-gray-900">
+                      {vehicle.name}
+                    </h2>
 
-            
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-gray-500">
+                      <FaUser className="text-[10px]" />
+                      {vehicle.capacity}
+                    </span>
+                  </div>
 
-              <p className="text-xs text-gray-500">
-                Budget-friendly everyday rides
-              </p>
+                  <p className="mt-1 text-xs text-gray-500 leading-4">
+                    {vehicle.description}
+                  </p>
+                </div>
 
-              
-            </div>
-          </div>
+                <div className="shrink-0 text-right">
+                  <p className="text-lg font-bold text-gray-900">
+                    ₹{vehicle.fare ?? "--"}
+                  </p>
 
-          <h3 className="text-lg font-bold text-gray-900">
-            ₹{rideEstimate?.data?.fare?.auto ?? "--"}
-          </h3>
+                  <p className={`mt-1 text-[10px] font-semibold ${
+                    isSelected ? "text-[#B94E0B]" : "text-gray-400"
+                  }`}>
+                    {isSelected ? "SELECTED" : "CHOOSE"}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

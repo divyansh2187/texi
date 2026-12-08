@@ -42,101 +42,141 @@ const ConfirmRide = ({
 
   const currentVehicle = vehicleData[selectedVehicle] || vehicleData.car;
 
-  return (
-    <div className="w-full h-full bg-white rounded-t-3xl px-5 py-4 shadow-2xl flex flex-col justify-between overflow-hidden md:rounded-2xl md:px-4 md:py-4 md:shadow-none">
+  const handleClose = () => {
+    setConfirmRide(false);
+    setvehicalpanel(true);
+  };
 
-      <div>
+  return (
+    <div className="w-full h-full min-h-0 bg-white rounded-t-3xl shadow-2xl flex flex-col overflow-hidden
+                    px-5 pt-5 pb-0
+                    md:rounded-2xl md:px-4 md:py-4 md:shadow-none">
+
+      {/* Scrollable content */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+
         {/* Header */}
-        <div className="flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-900 md:text-xl">
-            Confirm Ride
-          </h1>
+        <div className="flex items-center justify-between mb-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[1.5px] text-gray-400">
+              Almost there
+            </p>
+
+            <h1 className="text-2xl font-bold tracking-tight text-gray-900 md:text-xl">
+              Confirm your ride
+            </h1>
+          </div>
 
           <button
-            onClick={() => {
-              setConfirmRide(false);
-              setvehicalpanel(true);
-            }}
+            type="button"
+            onClick={handleClose}
             aria-label="Close confirmation"
-            className="w-10 h-10 rounded-full bg-gray-100 hover:bg-black hover:text-white transition-all duration-300 md:w-9 md:h-9"
+            className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full
+                       bg-gray-100 text-gray-800 text-xl
+                       hover:bg-gray-200 active:scale-95 transition
+                       md:w-9 md:h-9"
           >
-            ✕
+            ×
           </button>
         </div>
 
-        {/* Vehicle Image */}
-        <div className="w-full flex justify-center -mt-2 md:mt-0">
-          {currentVehicle && (
-            <img
-              src={currentVehicle.image}
-              alt={currentVehicle.name}
-              className="w-32 h-32 object-contain md:w-36 md:h-36"
-            />
-          )}
+        {/* Vehicle */}
+        <div className="flex flex-col items-center justify-center py-2">
+          <img
+            src={currentVehicle.image}
+            alt={currentVehicle.name}
+            className="w-32 h-24 object-contain md:w-36 md:h-28"
+          />
+
+          <h2 className="mt-1 text-base font-bold text-gray-900">
+            {currentVehicle.name}
+          </h2>
         </div>
 
-        {/* Ride Details */}
-        <div className="bg-gray-50 rounded-3xl overflow-hidden border border-gray-200 -mt-2 md:mt-0 md:rounded-2xl">
+        {/* Ride details */}
+        <div className="mt-3 rounded-2xl border border-gray-200 bg-white overflow-hidden">
 
           {/* Pickup */}
-          <div className="flex items-start gap-4 p-3 border-b border-gray-200">
-            <FaLocationArrow className="text-black text-lg mt-1 shrink-0" />
+          <div className="flex items-start gap-3 p-4 border-b border-gray-100">
+            <div className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl bg-gray-100">
+              <FaLocationArrow className="text-gray-800 text-sm" />
+            </div>
 
-            <div className="min-w-0">
-              <h3 className="text-xs text-gray-500 font-medium">
-                Pickup Location
-              </h3>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-gray-500 mb-1">
+                Pickup location
+              </p>
 
-              <p className="text-sm font-semibold text-gray-900 break-words">
+              <p className="text-sm font-semibold leading-5 text-gray-900 break-words">
                 {pickup || "Current Location"}
               </p>
             </div>
           </div>
 
           {/* Destination */}
-          <div className="flex items-start gap-4 p-3 border-b border-gray-200">
-            <FaMapMarkerAlt className="text-black text-lg mt-1 shrink-0" />
+          <div className="flex items-start gap-3 p-4 border-b border-gray-100">
+            <div className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl bg-gray-100">
+              <FaMapMarkerAlt className="text-gray-800 text-sm" />
+            </div>
 
-            <div className="min-w-0">
-              <h3 className="text-xs text-gray-500 font-medium">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-gray-500 mb-1">
                 Destination
-              </h3>
+              </p>
 
-              <p className="text-sm font-semibold text-gray-900 break-words">
+              <p className="text-sm font-semibold leading-5 text-gray-900 break-words">
                 {destination || "Enter Destination"}
               </p>
             </div>
           </div>
 
           {/* Payment */}
-          <div className="flex items-start gap-4 p-3">
-            <FaMoneyBillWave className="text-black text-lg mt-1 shrink-0" />
+          <div className="flex items-center gap-3 p-4">
+            <div className="w-9 h-9 shrink-0 flex items-center justify-center rounded-xl bg-gray-100">
+              <FaMoneyBillWave className="text-gray-800 text-sm" />
+            </div>
 
-            <div>
-              <h3 className="text-xs text-gray-500 font-medium">
-                Cash Payment
-              </h3>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-gray-500 mb-1">
+                Payment method
+              </p>
 
-              <p className="text-sm font-bold text-gray-900">
-                {currentVehicle?.price}
+              <p className="text-sm font-semibold text-gray-900">
+                Cash
               </p>
             </div>
+
+            <p className="text-xl font-bold text-gray-900">
+              {currentVehicle.price}
+            </p>
           </div>
         </div>
+
+        <p className="text-center text-xs text-gray-400 mt-4 mb-4">
+          Please check your ride details before confirming.
+        </p>
       </div>
 
-      {/* Confirm Button */}
-      <button
-        type="button"
-        onClick={handleCreateRide}
-        disabled={creatingRide}
-        className={`w-full mt-4 bg-green-500 text-white py-4 rounded-2xl text-lg font-semibold transition-all duration-300 md:py-3 md:text-base ${creatingRide
-            ? "opacity-60 cursor-not-allowed"
-            : "hover:bg-green-600"
-          }`}
-      >
-        {creatingRide ? "Creating your ride..." : "Confirm Booking"}
-      </button>
+      {/* Fixed bottom action */}
+      <div className="shrink-0 bg-white pt-3 pb-[max(16px,env(safe-area-inset-bottom))]
+                      border-t border-gray-100
+                      md:border-0 md:pt-4 md:pb-0">
+
+        <button
+          type="button"
+          onClick={handleCreateRide}
+          disabled={creatingRide}
+          className={`w-full min-h-[54px] rounded-xl text-base font-semibold
+                      flex items-center justify-center
+                      transition-all duration-200 active:scale-[0.98]
+                      disabled:opacity-60 disabled:cursor-not-allowed
+                      bg-[#B94E0B] text-white hover:bg-[#A94308]
+                      md:bg-green-500 md:hover:bg-green-600
+                      md:rounded-2xl md:py-3 md:text-base`}
+        >
+          {creatingRide ? "Creating your ride..." : "Confirm Booking"}
+        </button>
+      </div>
     </div>
   );
 };
