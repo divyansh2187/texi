@@ -86,32 +86,23 @@ const Homepage = () => {
     }
   };
 
-  // Main search panel animation - mobile
-  useGSAP(() => {
-    if (panelOpen) {
-      gsap.to(panelref.current, {
-        height: "40dvh",
-        duration: 0.5,
-        ease: "power2.out",
-      });
+  
+// Mobile booking sheet animation
+useGSAP(() => {
+  if (!panelref.current) return;
 
-      gsap.to(panelcloseref.current, {
-        opacity: 1,
-      });
-    } else {
-      gsap.to(panelref.current, {
-        height: "0%",
-        duration: 0.5,
-        ease: "power2.in",
-      });
+  gsap.to(panelref.current, {
+    height: panelOpen ? "70dvh" : "260px",
+    duration: 0.4,
+    ease: "power2.inOut",
+  });
 
-      gsap.to(panelcloseref.current, {
-        opacity: 0,
-        duration: 0.5,
-        ease: "power2.in",
-      });
-    }
-  }, [panelOpen]);
+  gsap.to(panelcloseref.current, {
+    opacity: panelOpen ? 1 : 0,
+    duration: 0.25,
+  });
+}, [panelOpen]);
+
 
   // Vehicle panel animation - mobile
   useGSAP(() => {
@@ -916,142 +907,137 @@ const Homepage = () => {
           </button>
         </header>
 
+        
         {/* Bottom Booking Interface */}
         <div className="absolute inset-0 z-10 flex flex-col justify-end pointer-events-none">
 
-          {/* Booking Form */}
-         <section className="h-auto max-h-[60dvh] shrink-0 w-full overflow-y-auto overscroll-contain bg-white rounded-t-[30px] px-5 pt-5 pb-5 shadow-[0_-8px_35px_rgba(0,0,0,0.10)] pointer-events-auto">
-
+          {/* Unified Expanding Booking Sheet */}
+          <section
+            ref={panelref}
+            className="h-[260px] max-h-[85dvh] shrink-0 w-full flex flex-col overflow-hidden bg-white rounded-t-[30px] shadow-[0_-8px_35px_rgba(0,0,0,0.10)] pointer-events-auto"
+          >
             {/* Heading */}
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">
-                  Your next journey
-                </p>
+            <div className="shrink-0 px-5 pt-5 pb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">
+                    Your next journey
+                  </p>
+                  <h2 className="text-[23px] font-bold tracking-tight text-gray-950 mt-1">
+                    Where to?
+                  </h2>
+                </div>
 
-                <h2 className="text-[23px] font-bold tracking-tight text-gray-950 mt-1">
-                  Where to?
-                </h2>
+                <button
+                  type="button"
+                  ref={panelcloseref}
+                  onClick={() => setpanelOpen(false)}
+                  aria-label="Close suggestions"
+                  className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 opacity-0"
+                >
+                  <SlArrowDown />
+                </button>
               </div>
-
-              <button
-                type="button"
-                ref={panelcloseref}
-                onClick={() => setpanelOpen(false)}
-                aria-label="Close suggestions"
-                className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-700 opacity-0"
-              >
-                <SlArrowDown />
-              </button>
             </div>
 
             {/* Location Inputs */}
-            <div className="relative">
+            <div className="shrink-0 px-5 pb-4">
+              <div className="relative">
+                <div className="absolute left-[13px] top-[22px] bottom-[22px] w-px border-l-2 border-dashed border-gray-300" />
 
-              {/* Connecting Line */}
-              <div className="absolute left-[13px] top-[22px] bottom-[22px] w-px border-l-2 border-dashed border-gray-300" />
-
-              <form
-                onSubmit={(e) => e.preventDefault()}
-                className="flex flex-col gap-2"
-              >
-
-                {/* Pickup */}
-                <div className="relative flex items-center gap-3">
-                  <div className="w-[27px] h-[27px] shrink-0 rounded-full border-[2.5px] border-gray-900 bg-white flex items-center justify-center z-10">
-                    <div className="w-2 h-2 rounded-full bg-gray-900" />
-                  </div>
-
-                  <input
-                    type="text"
-                    value={pickup}
-                    onChange={(e) => setPickup(e.target.value)}
-                    onFocus={() => {
-                      setActiveField("pickup");
-                      setpanelOpen(true);
-                    }}
-                    placeholder="Enter pickup location"
-                    className="flex-1 min-w-0 h-[46px] px-4 bg-[#f5f5f3] rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none border border-transparent focus:border-gray-400 focus:bg-white transition"
-                  />
-                </div>
-
-                {/* Destination */}
-                <div className="relative flex items-center gap-3">
-                  <div className="w-[27px] h-[27px] shrink-0 rounded-full bg-[#B94E0B] flex items-center justify-center z-10">
-                    <div className="w-2 h-2 rounded-full bg-white" />
-                  </div>
-
-                  <input
-                    type="text"
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    onFocus={() => {
-                      setActiveField("destination");
-                      setpanelOpen(true);
-                    }}
-                    placeholder="Where are you going?"
-                    className="flex-1 min-w-0 h-[46px] px-4 bg-[#f5f5f3] rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none border border-transparent focus:border-gray-400 focus:bg-white transition"
-                  />
-                </div>
-
-                {/* Find Ride */}
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => {
-                    handleFindRide();
-                    setpanelOpen(false);
-                  }}
-                  className="w-full h-[46px] mt-1 rounded-xl bg-[#171717] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition disabled:opacity-50"
+                <form
+                  onSubmit={(e) => e.preventDefault()}
+                  className="flex flex-col gap-2"
                 >
-                  {loading ? (
-                    "Calculating your route..."
-                  ) : (
-                    <>
-                      Find a ride
-                      <FaLocationArrow className="text-xs" />
-                    </>
-                  )}
-                </button>
+                  {/* Pickup */}
+                  <div className="relative flex items-center gap-3">
+                    <div className="w-[27px] h-[27px] shrink-0 rounded-full border-[2.5px] border-gray-900 bg-white flex items-center justify-center z-10">
+                      <div className="w-2 h-2 rounded-full bg-gray-900" />
+                    </div>
 
-              </form>
-            </div>
+                    <input
+                      type="text"
+                      value={pickup}
+                      onChange={(e) => setPickup(e.target.value)}
+                      onFocus={() => {
+                        setActiveField("pickup");
+                        setpanelOpen(true);
+                      }}
+                      placeholder="Enter pickup location"
+                      className="flex-1 min-w-0 h-[46px] px-4 bg-[#f5f5f3] rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none border border-transparent focus:border-gray-400 focus:bg-white transition"
+                    />
+                  </div>
 
-            {/* Error Message */}
-            {error && (
-              <p className="text-xs text-red-600 mt-2 px-1">
-                {error}
-              </p>
-            )}
-          </section>
+                  {/* Destination */}
+                  <div className="relative flex items-center gap-3">
+                    <div className="w-[27px] h-[27px] shrink-0 rounded-full bg-[#B94E0B] flex items-center justify-center z-10">
+                      <div className="w-2 h-2 rounded-full bg-white" />
+                    </div>
 
-          {/* Address Suggestions */}
-          <div
-            ref={panelref}
-           className="w-full shrink-0 overflow-hidden bg-white pointer-events-auto"
-          >
-            <div className="h-full overflow-y-auto overscroll-contain px-4 pt-3 pb-5">
-              <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto mb-4" />
+                    <input
+                      type="text"
+                      value={destination}
+                      onChange={(e) => setDestination(e.target.value)}
+                      onFocus={() => {
+                        setActiveField("destination");
+                        setpanelOpen(true);
+                      }}
+                      placeholder="Where are you going?"
+                      className="flex-1 min-w-0 h-[46px] px-4 bg-[#f5f5f3] rounded-xl text-sm font-medium text-gray-900 placeholder:text-gray-400 outline-none border border-transparent focus:border-gray-400 focus:bg-white transition"
+                    />
+                  </div>
 
-              <div className="mb-3 px-1">
-                <h3 className="text-lg font-bold text-gray-900">
-                  Choose a location
-                </h3>
-                <p className="text-xs text-gray-500 mt-1">
-                  Select a suggested address
-                </p>
+                  {/* Find Ride */}
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => {
+                      handleFindRide();
+                      setpanelOpen(false);
+                    }}
+                    className="w-full h-[46px] mt-1 rounded-xl bg-[#171717] text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition disabled:opacity-50"
+                  >
+                    {loading ? "Calculating your route..." : "Find a ride"}
+                    {!loading && <FaLocationArrow className="text-xs" />}
+                  </button>
+                </form>
               </div>
 
-              <Suggestion
-                suggestions={suggestions}
-                activeField={activeField}
-                setPickup={setPickup}
-                setDestination={setDestination}
-                setpanelOpen={setpanelOpen}
-              />
+              {error && (
+                <p className="text-xs text-red-600 mt-2 px-1">
+                  {error}
+                </p>
+              )}
             </div>
-          </div>
+
+            {/* Suggestions inside the same sheet */}
+            {panelOpen && (
+              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain border-t border-gray-100 px-4 pt-3 pb-5">
+                <div className="w-10 h-1 rounded-full bg-gray-300 mx-auto mb-4" />
+
+                <div className="mb-3 px-1">
+                  <h3 className="text-base font-bold text-gray-900">
+                    {activeField === "pickup"
+                      ? "Choose pickup location"
+                      : "Choose destination"}
+                  </h3>
+                  <p className="text-xs text-gray-500 mt-1">
+                    Select a suggested address
+                  </p>
+                </div>
+
+                <Suggestion
+                  suggestions={suggestions}
+                  activeField={activeField}
+                  setPickup={setPickup}
+                  setDestination={setDestination}
+                  setpanelOpen={setpanelOpen}
+                />
+              </div>
+            )}
+          </section>
         </div>
+
 
         {/* Vehicle Selection */}
         <VehiclePanel
