@@ -1,99 +1,79 @@
 
-import React, { useState } from "react";
+import React from "react";
 import { FaMapMarkerAlt } from "react-icons/fa";
 
 const Suggestion = ({
-  suggestions,
+  suggestions = [],
   activeField,
   setPickup,
   setDestination,
   setpanelOpen,
 }) => {
-  const [selected, setSelected] = useState(null);
+  const handleSelect = (item) => {
+    if (activeField === "pickup") {
+      setPickup(item.title);
+    } else if (activeField === "destination") {
+      setDestination(item.title);
+    }
+
+    setpanelOpen(false);
+  };
 
   return (
-    <div className="w-full max-w-lg mx-auto px-3 sm:px-4 md:max-w-full md:px-0">
+    <div className="w-full">
 
-      <div className="bg-white rounded-3xl border border-gray-100 shadow-[0_10px_40px_rgba(0,0,0,0.06)] overflow-hidden md:rounded-2xl md:shadow-sm">
+      {suggestions.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-8 px-4 text-center">
+          <div className="w-12 h-12 rounded-2xl bg-gray-100 flex items-center justify-center mb-3">
+            <FaMapMarkerAlt className="text-gray-500 text-lg" />
+          </div>
 
-        {/* Header */}
-        <div className="text-center pt-3 pb-3 md:pt-2 md:pb-2">
-          <p className="text-sm text-gray-400 mt-1 md:text-xs">
-            Find your destination faster with Texi
+          <p className="text-sm font-semibold text-gray-800">
+            No locations found
+          </p>
+
+          <p className="text-xs text-gray-400 mt-1">
+            Start typing to find a location
           </p>
         </div>
-
-        {/* Suggestions */}
-        <div className="pb-2">
+      ) : (
+        <div className="w-full divide-y divide-gray-100">
 
           {suggestions.map((item) => (
-            <div
+            <button
               key={item.place_id}
-              onClick={() => {
-                setSelected(item.place_id);
-
-                if (activeField === "pickup") {
-                  setPickup(item.title);
-                } else if (activeField === "destination") {
-                  setDestination(item.title);
-                }
-              }}
-              className={`group flex items-center justify-between px-5 py-4
-                transition-all duration-300 cursor-pointer
-                md:px-3 md:py-3
-                ${
-                  selected === item.place_id
-                    ? "bg-gray-100"
-                    : "hover:bg-gray-50"
-                }`}
+              type="button"
+              onClick={() => handleSelect(item)}
+              className="group w-full flex items-center gap-3 px-2 py-3 text-left transition-colors hover:bg-gray-50 active:bg-gray-100 md:px-3 md:py-3"
             >
 
-              {/* Left */}
-              <div className="flex items-center gap-4 min-w-0 md:gap-3">
-
-                {/* Icon */}
-                <div
-                  className={`min-w-[54px] h-[54px] rounded-2xl
-                    flex items-center justify-center text-lg transition-all duration-300
-                    md:min-w-[42px] md:w-[42px] md:h-[42px] md:rounded-xl md:text-base
-                    ${
-                      selected === item.place_id
-                        ? "bg-black text-white"
-                        : "bg-gray-100 text-gray-800 group-hover:bg-black group-hover:text-white"
-                    }`}
-                >
-                  <FaMapMarkerAlt />
-                </div>
-
-                {/* Text */}
-                <div className="min-w-0">
-
-                  <h2 className="text-[15px] sm:text-[17px] font-semibold text-gray-900 truncate md:text-sm">
-                    {item.title}
-                  </h2>
-
-                  <p className="text-sm text-gray-500 truncate mt-1 md:text-xs">
-                    {item.address}
-                  </p>
-
-                </div>
+              {/* Location Icon */}
+              <div className="w-10 h-10 shrink-0 rounded-xl bg-gray-100 flex items-center justify-center text-gray-700 group-hover:bg-gray-900 group-hover:text-white transition-colors">
+                <FaMapMarkerAlt className="text-sm" />
               </div>
 
-              {/* Right Dot */}
-              <div
-                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 shrink-0
-                  ${
-                    selected === item.place_id
-                      ? "bg-black"
-                      : "bg-gray-300 group-hover:bg-black"
-                  }`}
-              ></div>
+              {/* Location Details */}
+              <div className="flex-1 min-w-0">
+                <h2 className="text-sm font-semibold text-gray-900 truncate">
+                  {item.title}
+                </h2>
 
-            </div>
+                <p className="text-xs text-gray-500 truncate mt-1">
+                  {item.address}
+                </p>
+              </div>
+
+              {/* Arrow */}
+              <span className="text-gray-300 text-lg shrink-0 group-hover:text-gray-700">
+                ›
+              </span>
+
+            </button>
           ))}
 
         </div>
-      </div>
+      )}
+
     </div>
   );
 };
