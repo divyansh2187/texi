@@ -30,28 +30,28 @@ import { logoutCaptain } from "../api/captainApi";
 
 
 const CaptainHome = () => {
-const { captain, setCaptain } = useContext(CaptainDataContext);
-  const { socket, sendMessage, receiveMessage , disconnectSocket} = useContext(SocketContext);
+  const { captain, setCaptain } = useContext(CaptainDataContext);
+  const { socket, sendMessage, receiveMessage, disconnectSocket } = useContext(SocketContext);
 
   const navigate = useNavigate();
 
 
   const handleLogout = async () => {
-  try {
-    await logoutCaptain();
+    try {
+      await logoutCaptain();
 
-    disconnectSocket();
-    setCaptain(null);
+      disconnectSocket();
+      setCaptain(null);
 
-    navigate("/login", { replace: true });
-  } catch (err) {
-    console.error("Captain logout error:", err);
-    alert(
-      err.response?.data?.message ||
-      "Unable to log out. Please try again."
-    );
-  }
-};
+      navigate("/login", { replace: true });
+    } catch (err) {
+      console.error("Captain logout error:", err);
+      alert(
+        err.response?.data?.message ||
+        "Unable to log out. Please try again."
+      );
+    }
+  };
 
   // STATE
   const [ridePOPup, setridePOPup] = useState(false);
@@ -282,20 +282,19 @@ const { captain, setCaptain } = useContext(CaptainDataContext);
         {/* TOP NAVBAR */}
         <header className="h-[76px] shrink-0 bg-white border-b border-gray-200 flex items-center justify-between px-7 lg:px-10 z-20">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 bg-black rounded-xl flex items-center justify-center">
-              <FaLocationArrow className="text-white text-lg" />
+            <div className="w-11 h-11 bg-[#B7F34A] rounded-xl flex items-center justify-center shadow-sm">
+              <FaLocationArrow className="text-[#171A18] text-lg" />
             </div>
 
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                texi
+              <h1 className="text-2xl font-extrabold text-[#171A18] tracking-tight">
+                texi<span className="text-[#8BBF28]">.</span>
               </h1>
               <p className="text-[10px] tracking-[0.2em] text-gray-400 uppercase">
                 Move freely
               </p>
             </div>
           </div>
-
           <div className="flex items-center gap-5">
             <div className="text-right hidden lg:block">
               <p className="text-sm text-gray-500">
@@ -448,10 +447,19 @@ const { captain, setCaptain } = useContext(CaptainDataContext);
 
           {/* NAVBAR */}
           <div className="absolute top-0 left-0 w-full px-4 pt-5 flex items-center justify-between z-20">
-            <div className="bg-[#111827]/85 backdrop-blur-md px-4 py-2 rounded-2xl shadow-lg">
-              <h1 className="text-white text-lg font-bold tracking-wide">
-                Texi
-              </h1>
+            <div className="flex items-center gap-2.5  backdrop-blur-xl px-3.5 py-2 rounded-2xl shadow-lg border border-white/50">
+              <div className="w-9 h-9 bg-[#B7F34A] rounded-xl flex items-center justify-center">
+                <FaLocationArrow className="text-[#171A18] text-base" />
+              </div>
+
+              <div>
+                <h1 className="text-xl font-extrabold text-[#171A18] tracking-tight leading-none">
+                  texi<span className="text-[#8BBF28]">.</span>
+                </h1>
+                <p className="text-[8px] uppercase tracking-[0.2em] text-gray-500 mt-1">
+                  Move freely
+                </p>
+              </div>
             </div>
 
             <button
@@ -474,8 +482,7 @@ const { captain, setCaptain } = useContext(CaptainDataContext);
         </div>
 
         {/* BOTTOM DASHBOARD */}
-        <div className="w-full h-[50%] bg-yellow-300 rounded-t-[30px] -mt-6 flex flex-col gap-4 relative bottom-0 z-30 px-4 pt-4 shadow-[0_-10px_30px_rgba(0,0,0,0.08)]">
-
+        <div className="w-full h-[50%] bg-[#B7F34A] rounded-t-[30px] -mt-6 flex flex-col gap-4 relative bottom-0 z-30 px-4 pt-4 shadow-[0_-10px_30px_rgba(0,0,0,0.12)]">
           {/* CAPTAIN INFO */}
           <CaptainProfile />
 

@@ -242,20 +242,12 @@ const Riding = ({
       {/* Ride details panel */}
       <section className="absolute bottom-0 left-0 z-10 flex max-h-[68dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-[#E4E9E3] bg-white shadow-[0_-12px_40px_rgba(23,33,29,0.12)] md:bottom-0 md:left-auto md:right-0 md:top-0 md:max-h-none md:w-[390px] md:rounded-none md:rounded-l-[28px] xl:w-[430px]">
         {/* Panel header */}
-        <div className="shrink-0 border-b border-[#E4E9E3] px-5 pb-4 pt-5 md:px-6 md:pb-5 md:pt-7">
-          <div className="mb-4 flex items-center justify-between">
+        <div className="shrink-0 border-b border-[#E4E9E3] px-5 pb-2 pt-5 md:px-6 md:pb-5 md:pt-4">
+          <div className="mb-2 flex items-center justify-between">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#849087]">
-                TEXI / YOUR RIDE
-              </p>
               <h1 className="mt-2 text-xl font-bold tracking-tight text-[#17211D] md:text-2xl">
                 {isAccepted ? "Your driver is coming" : "Enjoy your ride"}
               </h1>
-              <p className="mt-1 text-sm text-[#68746E]">
-                {isAccepted
-                  ? "Your booking is confirmed"
-                  : "You're on your way to your destination"}
-              </p>
             </div>
 
             <div className="flex shrink-0 items-center gap-2 rounded-full bg-[#EFF7D9] px-3 py-2">
@@ -266,12 +258,6 @@ const Riding = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl bg-[#F5F7F3] px-3 py-2.5">
-            <FaShieldAlt className="text-sm text-[#758C32]" />
-            <p className="text-xs font-medium text-[#536057]">
-              Your ride is being tracked in real time
-            </p>
-          </div>
         </div>
 
         {/* Scrollable ride content */}

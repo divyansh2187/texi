@@ -1054,7 +1054,7 @@ useGSAP(() => {
         {/* Confirm Ride */}
         <div
           ref={confirmrideref}
-          className="fixed w-full h-[52%] z-20 bottom-0 translate-y-full px-3 pb-3"
+          className="fixed w-full h-[60%] z-20 bottom-0 translate-y-full px-3 pb-3"
         >
           <ConfirmRide
             setConfirmRide={setConfirmRide1}

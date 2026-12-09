@@ -10,7 +10,7 @@ import {
   FaWallet,
   FaPowerOff,
   FaCar,
-  FaArrowUpRightFromSquare,
+  FaExternalLinkAlt,
 } from "react-icons/fa";
 import { useGSAP } from "@gsap/react";
 import gsap from "gsap";
@@ -284,7 +284,7 @@ const CaptainHome = () => {
           </div>
 
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#303D30] text-[#C7F36B]">
-            <FaArrowUpRightFromSquare size={13} />
+           <FaExternalLinkAlt size={13} />
           </div>
         </div>
 

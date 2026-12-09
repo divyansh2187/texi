@@ -8,7 +8,6 @@ const ConfirmRidePOP = ({
   setridePOPup,
   setConfirmRidePanel,
   ride,
-  onRideStarted,
 }) => {
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
@@ -64,36 +63,64 @@ const ConfirmRidePOP = ({
   };
 
   return (
-    <div className="
-      w-full
-      bg-[#171A18]
-      text-white
-      rounded-t-[30px]
-      px-5 pt-4 pb-6
-      shadow-[0_-12px_50px_rgba(0,0,0,0.25)]
-      md:rounded-[28px]
-      md:px-6 md:py-6
-      md:max-h-[calc(100vh-2.5rem)]
-      md:overflow-y-auto
-      border border-white/10
-    ">
-      {/* Drag handle */}
-      <div className="w-12 h-1.5 bg-white/20 rounded-full mx-auto md:hidden" />
+    <div
+      className="
+        relative isolate
+        w-full
+        overflow-hidden
+        bg-[#171A18]/75
+        backdrop-blur-2xl
+        backdrop-saturate-150
+        text-white
+        rounded-t-[30px]
+        px-5 pt-4 pb-6
+        shadow-[0_-12px_60px_rgba(0,0,0,0.35)]
+        border border-white/15
+        md:rounded-[28px]
+        md:px-6 md:py-6
+        md:max-h-[calc(100vh-2.5rem)]
+        md:overflow-y-auto
+      "
+    >
+      {/* GLASS BACKGROUND */}
+      <div className="absolute inset-0 -z-10 pointer-events-none bg-gradient-to-br from-white/[0.10] via-white/[0.03] to-transparent" />
 
-      {/* Header */}
+      {/* LIME GLOW */}
+      <div className="absolute -top-24 -right-16 -z-10 w-56 h-56 rounded-full bg-[#B7F34A]/10 blur-[80px] pointer-events-none" />
+
+      {/* SECOND GLASS GLOW */}
+      <div className="absolute -bottom-24 -left-16 -z-10 w-48 h-48 rounded-full bg-[#B7F34A]/[0.06] blur-[70px] pointer-events-none" />
+
+      {/* DRAG HANDLE */}
+      <div className="w-12 h-1.5 bg-white/25 rounded-full mx-auto md:hidden" />
+
+      {/* HEADER */}
       <div className="mt-4 md:mt-0">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[#B7F34A] text-[11px] font-bold uppercase tracking-[2px]">
-              Final step
-            </p>
-
-            <h1 className="text-2xl md:text-[26px] font-bold tracking-tight mt-1">
-              Start your ride
-            </h1>
+          
+<h1 className="text-2xl !text-white md:text-[26px] font-bold tracking-tight mt-1">
+  Start your ride
+</h1>
           </div>
 
-          <div className="w-12 h-12 rounded-2xl bg-[#B7F34A]/10 border border-[#B7F34A]/20 flex items-center justify-center">
+          {/* CLOSE BUTTON */}
+          <button
+            type="button"
+            onClick={handleCancel}
+            aria-label="Cancel ride confirmation"
+            className="
+              w-12 h-12 rounded-2xl
+              bg-white/[0.07]
+              backdrop-blur-xl
+              border border-white/15
+              hover:bg-white/[0.12]
+              active:scale-95
+              transition-all duration-200
+              flex items-center justify-center
+              cursor-pointer
+            "
+          >
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -106,26 +133,25 @@ const ConfirmRidePOP = ({
               <path d="M5 12h14" />
               <path d="m13 6 6 6-6 6" />
             </svg>
-          </div>
+          </button>
         </div>
 
-        <p className="text-sm text-[#A1A8A3] mt-2 leading-relaxed">
-          Ask your passenger for their ride OTP to confirm and begin the trip.
-        </p>
+     
       </div>
 
-      {/* OTP section */}
+      {/* OTP SECTION */}
       <div className="mt-7">
         <div className="flex items-center justify-between mb-3">
           <label className="text-sm font-semibold text-white">
             Passenger OTP
           </label>
 
-          <span className="text-[11px] text-[#8F9891] font-medium">
+          <span className="text-[11px] text-white/50 font-medium">
             4-digit verification
           </span>
         </div>
 
+        {/* OTP INPUT */}
         <div className="relative">
           <input
             type="text"
@@ -142,9 +168,11 @@ const ConfirmRidePOP = ({
             aria-invalid={Boolean(error)}
             className="
               w-full h-[76px]
-              bg-[#222723]
-              border border-white/10
-              focus:border-[#B7F34A]
+              bg-white/[0.06]
+              backdrop-blur-xl
+              border border-white/15
+              shadow-inner shadow-white/[0.03]
+              focus:border-[#B7F34A]/70
               focus:ring-4 focus:ring-[#B7F34A]/10
               outline-none
               rounded-2xl
@@ -153,16 +181,17 @@ const ConfirmRidePOP = ({
               text-[28px]
               font-bold
               tracking-[16px]
-              text-[#B7F34A]
-              placeholder:text-[#59615B]
+              text-white
+              placeholder:text-white/25
               placeholder:tracking-[16px]
               transition-all duration-200
             "
           />
 
+          {/* SUCCESS INDICATOR */}
           <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">
             {otp.length === 4 && (
-              <div className="w-7 h-7 rounded-full bg-[#B7F34A] flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full bg-[#B7F34A] flex items-center justify-center shadow-[0_0_18px_rgba(183,243,74,0.25)]">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -179,6 +208,7 @@ const ConfirmRidePOP = ({
           </div>
         </div>
 
+        {/* ERROR MESSAGE */}
         {error && (
           <motion.p
             initial={{ opacity: 0, y: -5 }}
@@ -191,35 +221,34 @@ const ConfirmRidePOP = ({
         )}
       </div>
 
-      {/* Swipe instruction */}
+      {/* CONFIRMATION HEADER */}
       <div className="mt-7 mb-3 flex items-center justify-between">
         <p className="text-sm font-semibold text-white">
           Confirm and begin
         </p>
 
-        <span className="text-[11px] text-[#8F9891]">
+        <span className="text-[11px] text-white/50">
           {otp.length}/4 digits
         </span>
       </div>
 
-      {/* Swipe button */}
+      {/* SWIPE BUTTON */}
       <div
         className={`
           relative w-full h-[62px]
           rounded-full overflow-hidden
-          border border-white/10
-          transition-colors
-          ${otp.length === 4 && !loading
-            ? "bg-[#B7F34A]/15"
-            : "bg-[#252B26]"
+          border
+          backdrop-blur-xl
+          transition-colors duration-200
+          ${
+            otp.length === 4 && !loading
+              ? "bg-[#B7F34A]/10 border-[#B7F34A]/30"
+              : "bg-white/[0.05] border-white/10"
           }
         `}
       >
-        <div className="absolute inset-0 flex items-center justify-center px-14">
-          <p className={`
-            text-sm font-bold text-center
-            ${otp.length === 4 ? "text-[#B7F34A]" : "text-[#737D75]"}
-          `}>
+        <div className="absolute inset-0 flex items-center justify-center px-14 pointer-events-none">
+          <p className="text-sm font-bold text-center text-white-white/90">
             {loading
               ? "Verifying OTP..."
               : otp.length === 4
@@ -253,11 +282,12 @@ const ConfirmRidePOP = ({
             w-[54px] h-[54px]
             rounded-full
             flex items-center justify-center
-            shadow-lg
+            shadow-[0_4px_20px_rgba(183,243,74,0.18)]
             transition-colors
-            ${otp.length === 4 && !loading
-              ? "bg-[#B7F34A] text-[#171A18] cursor-grab active:cursor-grabbing"
-              : "bg-[#414A43] text-[#A1AAA3] cursor-not-allowed"
+            ${
+              otp.length === 4 && !loading
+                ? "bg-[#B7F34A] text-[#171A18] cursor-grab active:cursor-grabbing"
+                : "bg-[#414A43] text-white/60 cursor-not-allowed"
             }
           `}
         >
@@ -299,7 +329,7 @@ const ConfirmRidePOP = ({
         </motion.div>
       </div>
 
-      {/* Helper text */}
+      {/* HELPER TEXT */}
       <div className="flex items-start gap-2 mt-4">
         <svg
           viewBox="0 0 24 24"
@@ -315,32 +345,10 @@ const ConfirmRidePOP = ({
           <path d="M12 8h.01" />
         </svg>
 
-        <p className="text-[11px] text-[#8F9891] leading-relaxed">
+        <p className="text-[11px] text-white/60 leading-relaxed">
           Only start the ride after verifying the OTP provided by your passenger.
         </p>
       </div>
-
-      {/* Cancel */}
-      <button
-        type="button"
-        disabled={loading}
-        onClick={handleCancel}
-        className="
-          w-full mt-6
-          bg-white/[0.06]
-          hover:bg-white/[0.1]
-          border border-white/[0.08]
-          text-[#C2C9C3]
-          py-3.5
-          rounded-2xl
-          font-semibold
-          text-sm
-          transition-all duration-200
-          disabled:opacity-50
-        "
-      >
-        Cancel
-      </button>
     </div>
   );
 };

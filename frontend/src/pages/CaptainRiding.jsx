@@ -484,19 +484,9 @@ const CaptainRiding = () => {
         <div className="shrink-0 border-b border-[#E4E9E3] px-5 pb-4 pt-5 md:px-6 md:pb-5 md:pt-7">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#849087]">
-                TEXI / CAPTAIN MODE
-              </p>
-
               <h1 className="mt-2 text-xl font-bold tracking-tight text-[#17211D] md:text-2xl">
                 {isOngoing ? "Head to destination" : "Reach your passenger"}
               </h1>
-
-              <p className="mt-1 text-sm text-[#68746E]">
-                {isOngoing
-                  ? "Follow the route to complete the trip"
-                  : "Navigate to the passenger's pickup point"}
-              </p>
             </div>
 
             <button
@@ -512,53 +502,9 @@ const CaptainRiding = () => {
               />
             </button>
           </div>
-
-          <div className="mt-4 flex items-center gap-2 rounded-xl bg-[#EFF7D9] px-3 py-2.5">
-            <FaShieldAlt className="text-sm text-[#758C32]" />
-            <p className="text-xs font-semibold text-[#526D18]">
-              {isOngoing
-                ? "Your location is being shared live"
-                : "Live navigation is active"}
-            </p>
-          </div>
         </div>
 
-        {/* COLLAPSED VIEW */}
-        {!showDetails && (
-          <div className="shrink-0 p-5 md:hidden">
-            {isAccepted && (
-              <button
-                onClick={() => setShowOtpPopup(true)}
-                className="w-full rounded-xl bg-[#D7F36A] px-4 py-4 text-sm font-bold text-[#17211D] transition hover:bg-[#C9E85A] active:scale-[0.99]"
-              >
-                I reached the passenger
-              </button>
-            )}
-
-            {isOngoing && (
-              <div className="flex items-center justify-between rounded-xl bg-[#F5F7F3] p-4">
-                <div>
-                  <p className="text-xs text-[#849087]">Remaining distance</p>
-                  <p className="mt-1 text-lg font-bold text-[#17211D]">
-                    {remainingDistance !== null
-                      ? `${remainingDistance} km`
-                      : "Calculating..."}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-[#849087]">ETA</p>
-                  <p className="mt-1 text-lg font-bold text-[#17211D]">
-                    {remainingDuration !== null
-                      ? `${remainingDuration} min`
-                      : "Calculating..."}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
+    
         {/* EXPANDED CONTENT */}
         {showDetails && (
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 md:px-6 md:py-5">
@@ -678,22 +624,7 @@ const CaptainRiding = () => {
               </div>
             </div>
 
-            {/* REACHED PASSENGER */}
-            {isAccepted && (
-              <div className="mt-5">
-                <button
-                  onClick={() => setShowOtpPopup(true)}
-                  className="w-full rounded-xl bg-[#D7F36A] px-4 py-4 text-sm font-bold text-[#17211D] shadow-sm transition hover:bg-[#C9E85A] active:scale-[0.99]"
-                >
-                  I reached the passenger
-                </button>
-
-                <p className="mt-3 text-center text-xs leading-relaxed text-[#849087]">
-                  Verify the passenger's OTP before starting the ride.
-                </p>
-              </div>
-            )}
-
+            {/* ONGOING RIDE STATUS */}
             {isOngoing && (
               <div className="mt-5 rounded-xl border border-[#E4E9E3] bg-[#F8FAF6] p-4">
                 <div className="flex items-center gap-2">
@@ -710,8 +641,43 @@ const CaptainRiding = () => {
           </div>
         )}
 
+        {/* STICKY BOTTOM ACTION */}
+        {isAccepted && (
+          <div
+            className="
+              relative z-30 w-full shrink-0
+              border-t border-[#E4E9E3] bg-white
+              px-5 pt-3
+              pb-[max(12px,env(safe-area-inset-bottom))]
+              md:px-6 md:py-5
+            "
+          >
+            <button
+              type="button"
+              onClick={() => setShowOtpPopup(true)}
+              className="
+                flex min-h-[54px] w-full items-center justify-center
+                rounded-2xl bg-[#D7F36A] px-5 py-4
+                text-sm font-extrabold text-[#17211D]
+                shadow-sm transition-colors hover:bg-[#C9E85A]
+                active:scale-[0.99]
+                focus-visible:outline focus-visible:outline-2
+                focus-visible:outline-offset-2 focus-visible:outline-[#758C32]
+              "
+            >
+              I reached the passenger
+            </button>
+
+            <p className="mt-2 text-center text-xs text-[#849087]">
+              Verify the passenger's OTP before starting the ride.
+            </p>
+          </div>
+        )}
+
         {/* MOBILE BOTTOM SPACE */}
-        <div className="h-[max(8px,env(safe-area-inset-bottom))] shrink-0 md:hidden" />
+        {!isAccepted && (
+          <div className="h-[max(8px,env(safe-area-inset-bottom))] shrink-0 md:hidden" />
+        )}
       </section>
 
       {/* OTP POPUP */}
