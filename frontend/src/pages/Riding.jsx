@@ -180,6 +180,9 @@ const Riding = ({
   const isAccepted = rideStage === "accepted";
   const isOngoing = rideStage === "ongoing";
 
+  // Keep OTP visible during both accepted and ongoing stages
+  const showOTP = isAccepted || isOngoing;
+
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[#F4F6F2] text-[#17211D]">
       {/* Live map */}
@@ -257,7 +260,6 @@ const Riding = ({
               </span>
             </div>
           </div>
-
         </div>
 
         {/* Scrollable ride content */}
@@ -322,23 +324,25 @@ const Riding = ({
           </div>
 
           {/* OTP */}
-          {isAccepted && (
-            <div className="mt-4 overflow-hidden rounded-2xl bg-[#17211D] p-4 text-white">
+          {showOTP && (
+            <div className="mt-4 overflow-hidden rounded-2xl border border-[#34443B] bg-[#17211D] p-5 text-white shadow-lg">
               <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-white/60">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-white/70">
                     Share this OTP with your driver
                   </p>
-                  <h2 className="mt-2 text-3xl font-black tracking-[0.3em] text-[#D7F36A]">
-                    {ride?.otp || "----"}
+
+                  <h2 className="mt-2 text-4xl font-extrabold tracking-[0.3em] text-[#D7F36A]">
+                    <p className="text-[#ffffff]" >{ride?.otp || "----"}</p>
                   </h2>
                 </div>
 
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
-                  <FaShieldAlt className="text-lg text-[#D7F36A]" />
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/10">
+                  <FaShieldAlt className="text-xl text-[#D7F36A]" />
                 </div>
               </div>
-              <p className="mt-3 border-t border-white/10 pt-3 text-[11px] text-white/50">
+
+              <p className="mt-4 border-t border-white/15 pt-3 text-xs font-medium text-white/70">
                 Never share your OTP before meeting your driver
               </p>
             </div>
@@ -391,6 +395,7 @@ const Riding = ({
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EAF0E4]">
                 <FaMoneyBillWave className="text-[#526D18]" />
               </div>
+
               <div>
                 <p className="text-sm font-bold text-[#17211D]">
                   Payment

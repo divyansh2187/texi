@@ -375,7 +375,7 @@ const CaptainRiding = () => {
               <Polyline
                 positions={routeCoordinates}
                 pathOptions={{
-                  color: "#17211D",
+                  color: "#2563EB",
                   weight: 9,
                   opacity: 0.16,
                   lineCap: "round",
@@ -386,7 +386,7 @@ const CaptainRiding = () => {
               <Polyline
                 positions={routeCoordinates}
                 pathOptions={{
-                  color: "#8AAE27",
+                  color: "#2563EB",
                   weight: 5,
                   opacity: 1,
                   lineCap: "round",

@@ -247,24 +247,26 @@ const RideMap = ({
           />
         )}
 
-        {/* Main route */}
+        {/* Main blue route */}
         {routeCoordinates.length > 0 && (
           <>
+            {/* Soft blue outer glow */}
             <Polyline
               positions={routeCoordinates}
               pathOptions={{
-                color: "#17211D",
-                weight: 9,
-                opacity: 0.16,
+                color: "#3B82F6",
+                weight: 10,
+                opacity: 0.22,
                 lineCap: "round",
                 lineJoin: "round",
               }}
             />
 
+            {/* Main blue route line */}
             <Polyline
               positions={routeCoordinates}
               pathOptions={{
-                color: "#8AAE27",
+                color: "#2563EB",
                 weight: 5,
                 opacity: 1,
                 lineCap: "round",
