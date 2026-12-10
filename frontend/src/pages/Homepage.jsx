@@ -157,29 +157,48 @@ useGSAP(() => {
     }
   }, [lookingForDriver]);
 
-  // Address suggestions
-  useEffect(() => {
-    const value = activeField === "pickup" ? pickup : destination;
 
-    const timer = setTimeout(async () => {
-      if (!value.trim()) {
+// Optimized address suggestions
+// Optimized address suggestions
+useEffect(() => {
+    const value = (
+        activeField === "pickup" ? pickup : destination
+    ).trim();
+
+    // 1. Don't request if panel is closed or input has fewer than 3 characters
+    if (!panelOpen || !activeField || value.length < 3) {
         setSuggestions([]);
         return;
-      }
+    }
 
-      try {
-        const res = await axiosInstance.get("/map/suggestions", {
-          params: { input: value },
-        });
+    // 2. Create controller to cancel previous requests
+    const controller = new AbortController();
 
-        setSuggestions(res.data.data);
-      } catch (err) {
-        console.log(err);
-      }
-    }, 400);
+    // 3. Wait 600ms after the user stops typing
+    const timer = setTimeout(async () => {
+        try {
+            const res = await axiosInstance.get("/map/suggestions", {
+                params: { input: value },
+                signal: controller.signal,
+            });
 
-    return () => clearTimeout(timer);
-  }, [pickup, destination, activeField]);
+            if (!controller.signal.aborted) {
+                setSuggestions(res.data?.data || []);
+            }
+        } catch (err) {
+            if (err.code !== "ERR_CANCELED") {
+                console.error("Suggestion request failed:", err);
+            }
+        }
+    }, 600);
+
+    // 4. Cancel timer and request when input, field, or panel state changes
+    return () => {
+        clearTimeout(timer);
+        controller.abort();
+    };
+
+}, [pickup, destination, activeField, panelOpen]);
 
 
   // Get fare, duration and distance
@@ -298,7 +317,7 @@ const handleUseCurrentLocation = () => {
                             lat: latitude,
                             lng: longitude,
                         },
-                        timeout: 15000,
+                        timeout: 20000,
                     }
                 );
 
@@ -342,7 +361,7 @@ const handleUseCurrentLocation = () => {
         },
         {
             enableHighAccuracy: true,
-            timeout: 15000,
+            timeout: 20000,
             maximumAge: 0,
         }
     );
