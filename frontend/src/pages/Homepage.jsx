@@ -10,6 +10,7 @@ import {
   FaBars,
   FaTimes,
 } from "react-icons/fa";
+
 import { useNavigate } from "react-router-dom";
 import { logoutUser } from "../api/AuthApi";
 import { useGSAP } from "@gsap/react";
@@ -38,6 +39,7 @@ const Homepage = () => {
 
   const [panelOpen, setpanelOpen] = useState(false);
   const [vehicalpanel, setvehicalpanel] = useState(false);
+  const [gettingPickup, setGettingPickup] = useState(false);
 
   const [selectedVehicle, setSelectedVehicle] = useState("car");
 
@@ -267,6 +269,86 @@ useGSAP(() => {
     }
   };
 
+const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+        setError("Geolocation is not supported by your browser.");
+        return;
+    }
+
+    setGettingPickup(true);
+    setError(null);
+
+    navigator.geolocation.getCurrentPosition(
+        async (position) => {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+
+            try {
+                // Update current GPS location
+                setCurrentLocation({
+                    lat: latitude,
+                    lng: longitude,
+                });
+
+                // Fetch address only after button click
+                const res = await axiosInstance.get(
+                    "/map/reverse-geocode",
+                    {
+                        params: {
+                            lat: latitude,
+                            lng: longitude,
+                        },
+                        timeout: 15000,
+                    }
+                );
+
+                const address = res.data.data?.address;
+
+                if (!address) {
+                    throw new Error("Unable to identify your current address.");
+                }
+
+                setPickup(address);
+                setActiveField("pickup");
+                setpanelOpen(false);
+
+            } catch (err) {
+                console.error("Current location lookup failed:", {
+                    status: err.response?.status,
+                    message: err.response?.data?.message || err.message,
+                });
+
+                setError(
+                    err.response?.data?.message ||
+                    "Unable to fetch your address. Please try again."
+                );
+            } finally {
+                setGettingPickup(false);
+            }
+        },
+        (geoError) => {
+            setGettingPickup(false);
+
+            const messages = {
+                1: "Please allow location access to use your current location.",
+                2: "Your current location is unavailable.",
+                3: "Location request timed out. Please try again.",
+            };
+
+            setError(
+                messages[geoError.code] ||
+                "Unable to access your current location."
+            );
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0,
+        }
+    );
+};
+
+
   // Passenger receives ride confirmation
   useEffect(() => {
     const cleanup = receiveMessage("ride-confirmed", (data) => {
@@ -311,42 +393,19 @@ useGSAP(() => {
   }, [receiveMessage]);
 
 
-  // Passenger GPS tracking
+  // Passenger GPS tracking (coordinates only; no automatic reverse geocoding)
   useEffect(() => {
     if (!navigator.geolocation) {
       console.error("Geolocation is not supported");
       return;
     }
 
-    let hasSetInitialPickup = false;
-
     const watchId = navigator.geolocation.watchPosition(
-      async (position) => {
-        const latitude = position.coords.latitude;
-        const longitude = position.coords.longitude;
-
+      (position) => {
         setCurrentLocation({
-          lat: latitude,
-          lng: longitude,
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
         });
-
-        // Set pickup address using the first GPS location only
-        if (!hasSetInitialPickup) {
-          hasSetInitialPickup = true;
-
-          try {
-            const res = await axiosInstance.get("/map/reverse-geocode", {
-              params: {
-                lat: latitude,
-                lng: longitude,
-              },
-            });
-
-            setPickup(res.data.data?.address ?? "");
-          } catch (error) {
-            console.error("Reverse geocoding error:", error);
-          }
-        }
       },
       (error) => {
         console.error("Passenger GPS error:", error.message);
@@ -771,17 +830,31 @@ useGSAP(() => {
                           <label className="block text-xs font-semibold text-[#68746E] mb-2">
                             PICKUP LOCATION
                           </label>
-                          <input
-                            type="text"
-                            value={pickup}
-                            onChange={(e) => setPickup(e.target.value)}
-                            onFocus={() => {
-                              setActiveField("pickup");
-                              setpanelOpen(true);
-                            }}
-                            placeholder="Enter pickup location"
-                            className="w-full bg-[#F8FAF7] border border-[#E4E9E3] rounded-xl px-3 py-3 text-sm text-[#17211D] outline-none focus:border-[#A8C85A] focus:ring-2 focus:ring-[#EEF5D8]"
-                          />
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={pickup}
+                              onChange={(e) => setPickup(e.target.value)}
+                              onFocus={() => {
+                                setActiveField("pickup");
+                                setpanelOpen(true);
+                              }}
+                              placeholder="Enter pickup location"
+                              className="flex-1 min-w-0 bg-[#F8FAF7] border border-[#E4E9E3] rounded-xl px-3 py-3 text-sm text-[#17211D] outline-none focus:border-[#A8C85A] focus:ring-2 focus:ring-[#EEF5D8]"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleUseCurrentLocation}
+                              disabled={gettingPickup}
+                              title="Use my current location"
+                              className="shrink-0 px-3 rounded-xl bg-[#D7F36A] hover:bg-[#C9E85A] disabled:opacity-50 text-[#17211D] flex items-center justify-center gap-2 transition"
+                            >
+                              <FaLocationArrow className={gettingPickup ? "animate-pulse" : ""} />
+                              <span className="text-xs font-semibold whitespace-nowrap">
+                                {gettingPickup ? "Locating..." : "My location"}
+                              </span>
+                            </button>
+                          </div>
                         </div>
 
                         <div>
@@ -955,17 +1028,29 @@ useGSAP(() => {
                       <div className="w-2 h-2 rounded-full bg-[#17211D]" />
                     </div>
 
-                    <input
-                      type="text"
-                      value={pickup}
-                      onChange={(e) => setPickup(e.target.value)}
-                      onFocus={() => {
-                        setActiveField("pickup");
-                        setpanelOpen(true);
-                      }}
-                      placeholder="Enter pickup location"
-                      className="flex-1 min-w-0 h-[46px] px-4 bg-[#F5F7F3] rounded-xl text-sm font-medium text-[#17211D] placeholder:text-[#87928B] outline-none border border-transparent focus:border-[#A8C85A] focus:bg-white transition"
-                    />
+                    <div className="flex-1 min-w-0 flex gap-2">
+                      <input
+                        type="text"
+                        value={pickup}
+                        onChange={(e) => setPickup(e.target.value)}
+                        onFocus={() => {
+                          setActiveField("pickup");
+                          setpanelOpen(true);
+                        }}
+                        placeholder="Enter pickup location"
+                        className="flex-1 min-w-0 h-[46px] px-4 bg-[#F5F7F3] rounded-xl text-sm font-medium text-[#17211D] placeholder:text-[#87928B] outline-none border border-transparent focus:border-[#A8C85A] focus:bg-white transition"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleUseCurrentLocation}
+                        disabled={gettingPickup}
+                        title="Use my current location"
+                        aria-label="Use my current location"
+                        className="shrink-0 w-[46px] h-[46px] rounded-xl bg-[#D7F36A] text-[#17211D] flex items-center justify-center disabled:opacity-50 active:scale-95 transition"
+                      >
+                        <FaLocationArrow className={gettingPickup ? "animate-pulse" : ""} />
+                      </button>
+                    </div>
                   </div>
 
                   {/* Destination */}
