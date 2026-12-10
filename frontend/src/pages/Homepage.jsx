@@ -190,7 +190,7 @@ useEffect(() => {
                 console.error("Suggestion request failed:", err);
             }
         }
-    }, 600);
+    }, 1000);
 
     // 4. Cancel timer and request when input, field, or panel state changes
     return () => {
