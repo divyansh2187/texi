@@ -1,9 +1,12 @@
+
 const mapApi = require("../config/mapApi");
 const axios = require("axios");
 const captainModel = require("../models/CaptianModel");
 
+// ==========================================
+// NOMINATIM REQUEST QUEUE + CACHE
+// ==========================================
 
-// Nominatim request queue and cache
 const nominatimCache = new Map();
 
 let nominatimQueue = Promise.resolve();
@@ -11,6 +14,7 @@ let lastNominatimRequest = 0;
 
 const NOMINATIM_MIN_INTERVAL = 1100;
 const NOMINATIM_CACHE_TTL = 24 * 60 * 60 * 1000;
+const NOMINATIM_MAX_CACHE_SIZE = 2000;
 
 const nominatimRequest = (endpoint, params) => {
     const cacheKey = `${endpoint}:${JSON.stringify(params)}`;
@@ -22,6 +26,14 @@ const nominatimRequest = (endpoint, params) => {
     }
 
     const request = nominatimQueue.then(async () => {
+        // Check cache again because another queued request
+        // may have already fetched the same address.
+        const existing = nominatimCache.get(cacheKey);
+
+        if (existing && existing.expiresAt > Date.now()) {
+            return existing.data;
+        }
+
         const remaining =
             NOMINATIM_MIN_INTERVAL -
             (Date.now() - lastNominatimRequest);
@@ -39,6 +51,12 @@ const nominatimRequest = (endpoint, params) => {
             timeout: 15000,
         });
 
+        // Cache only successful responses.
+        if (nominatimCache.size >= NOMINATIM_MAX_CACHE_SIZE) {
+            const oldestKey = nominatimCache.keys().next().value;
+            nominatimCache.delete(oldestKey);
+        }
+
         nominatimCache.set(cacheKey, {
             data: response.data,
             expiresAt: Date.now() + NOMINATIM_CACHE_TTL,
@@ -47,12 +65,16 @@ const nominatimRequest = (endpoint, params) => {
         return response.data;
     });
 
-    // Keep the queue operational after a failed request.
+    // A failed request must not break subsequent queue operations.
     nominatimQueue = request.catch(() => {});
 
     return request;
 };
 
+
+// ==========================================
+// ADDRESS -> COORDINATES
+// ==========================================
 
 const getAddressCoordinates = async (address) => {
     if (!address?.trim()) {
@@ -70,13 +92,25 @@ const getAddressCoordinates = async (address) => {
         throw new Error("Address not found");
     }
 
-    return {
+    const coordinates = {
         lat: Number(data[0].lat),
         lon: Number(data[0].lon),
     };
+
+    if (
+        !Number.isFinite(coordinates.lat) ||
+        !Number.isFinite(coordinates.lon)
+    ) {
+        throw new Error("Invalid coordinates returned by Nominatim");
+    }
+
+    return coordinates;
 };
 
 
+// ==========================================
+// DISTANCE + TIME USING ORS
+// ==========================================
 
 const getDistanceAndTimeService = async (origin, destination) => {
     try {
@@ -98,7 +132,7 @@ const getDistanceAndTimeService = async (origin, destination) => {
                     "Content-Type": "application/json",
                     Accept: "application/geo+json",
                 },
-                timeout: 15000
+                timeout: 15000,
             }
         );
 
@@ -137,13 +171,17 @@ const getDistanceAndTimeService = async (origin, destination) => {
             message: error.message,
             status: error.response?.status,
             url: error.config?.url,
-            response: error.response?.data
+            response: error.response?.data,
         });
 
         throw error;
     }
 };
 
+
+// ==========================================
+// ROUTE BETWEEN GPS COORDINATES
+// ==========================================
 
 const getRouteBetweenCoordinates = async (
     originLat,
@@ -159,7 +197,7 @@ const getRouteBetweenCoordinates = async (
     ];
 
     if (
-        coordinates.some((value) => !Number.isFinite(Number(value))) ||
+        coordinates.some(value => !Number.isFinite(Number(value))) ||
         Number(originLat) < -90 ||
         Number(originLat) > 90 ||
         Number(destinationLat) < -90 ||
@@ -186,7 +224,7 @@ const getRouteBetweenCoordinates = async (
                 "Content-Type": "application/json",
                 Accept: "application/geo+json",
             },
-            timeout: 15000
+            timeout: 15000,
         }
     );
 
@@ -214,6 +252,9 @@ const getRouteBetweenCoordinates = async (
 };
 
 
+// ==========================================
+// ADDRESS SUGGESTIONS
+// ==========================================
 
 const getAddressSuggestions = async (input) => {
     if (!input?.trim()) {
@@ -228,7 +269,11 @@ const getAddressSuggestions = async (input) => {
         countrycodes: "in",
     });
 
-    return data.map((item) => ({
+    if (!Array.isArray(data)) {
+        return [];
+    }
+
+    return data.map(item => ({
         place_id: item.place_id,
         title: item.display_name,
         type: item.type,
@@ -239,6 +284,10 @@ const getAddressSuggestions = async (input) => {
     }));
 };
 
+
+// ==========================================
+// REVERSE GEOCODING
+// ==========================================
 
 const reverseGeocode = async (lat, lng) => {
     const latitude = Number(lat);
@@ -252,29 +301,34 @@ const reverseGeocode = async (lat, lng) => {
         longitude < -180 ||
         longitude > 180
     ) {
-        const error = new Error("Valid latitude and longitude are required");
+        const error = new Error(
+            "Valid latitude and longitude are required"
+        );
         error.statusCode = 400;
         throw error;
     }
 
     try {
-     const data = await nominatimRequest("/reverse", {
-    format: "jsonv2",
-    lat: latitude,
-    lon: longitude,
-    addressdetails: 1,
-});
+        // FIX: Use the returned data consistently.
+        const data = await nominatimRequest("/reverse", {
+            format: "jsonv2",
+            lat: latitude,
+            lon: longitude,
+            addressdetails: 1,
+        });
 
-        if (!response.data?.display_name) {
-            const error = new Error("No address found for these coordinates");
+        if (!data?.display_name) {
+            const error = new Error(
+                "No address found for these coordinates"
+            );
             error.statusCode = 404;
             throw error;
         }
 
         return {
-            address: response.data.display_name,
-            lat: Number(response.data.lat),
-            lng: Number(response.data.lon),
+            address: data.display_name,
+            lat: Number(data.lat),
+            lng: Number(data.lon),
         };
 
     } catch (error) {
@@ -289,18 +343,26 @@ const reverseGeocode = async (lat, lng) => {
         }
 
         const serviceError = new Error(
-            error.response?.status === 429
+            error.response?.status === 429 ||
+            error.response?.status === 629
                 ? "Location service is temporarily rate-limited."
                 : "Unable to retrieve your current address."
         );
 
         serviceError.statusCode =
-            error.response?.status === 429 ? 503 : 502;
+            error.response?.status === 429 ||
+            error.response?.status === 629
+                ? 503
+                : 502;
 
         throw serviceError;
     }
 };
 
+
+// ==========================================
+// CAPTAINS IN RADIUS
+// ==========================================
 
 const getCaptainInRadius = async (lat, lon, radius) => {
     return await captainModel.find({
@@ -308,11 +370,16 @@ const getCaptainInRadius = async (lat, lon, radius) => {
         activeRideId: null,
         location: {
             $geoWithin: {
-                $centerSphere: [[lon, lat], radius / 6378.1]
-            }
-        }
+                $centerSphere: [[lon, lat], radius / 6378.1],
+            },
+        },
     });
 };
+
+
+// ==========================================
+// EXPORTS
+// ==========================================
 
 module.exports = {
     getAddressCoordinates,
@@ -320,5 +387,5 @@ module.exports = {
     getAddressSuggestions,
     reverseGeocode,
     getCaptainInRadius,
-    getRouteBetweenCoordinates
+    getRouteBetweenCoordinates,
 };
