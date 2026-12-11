@@ -3,7 +3,6 @@ const { Server } = require("socket.io");
 const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
 
-
 const userModel = require("./models/UserModel");
 const captainModel = require("./models/CaptianModel");
 const rideModel = require("./models/rideModel");
@@ -66,44 +65,39 @@ function initializeSocket(server) {
     io = new Server(server, {
         cors: {
             origin: (origin, callback) => {
-                // Allow requests without an Origin header, such as server-side clients.
                 if (!origin || allowedOrigins.includes(origin)) {
                     return callback(null, true);
                 }
 
                 console.error("Socket CORS rejected origin:", origin);
-                return callback(new Error("Not allowed by Socket.IO CORS"));
+
+                return callback(
+                    new Error("Not allowed by Socket.IO CORS")
+                );
             },
             methods: ["GET", "POST"],
             credentials: true,
         },
+
         transports: ["polling", "websocket"],
     });
 
-    // Authenticate socket connections.
+    // =========================================
+    // SOCKET AUTHENTICATION
+    // =========================================
+
     io.use(async (socket, next) => {
         try {
             const cookieHeader = socket.handshake.headers.cookie;
 
-            console.log("========== SOCKET AUTH DEBUG ==========");
+            console.log("\n========== SOCKET AUTH DEBUG ==========");
+            console.log("Socket ID:", socket.id);
             console.log("Origin:", socket.handshake.headers.origin);
             console.log("Cookie received:", Boolean(cookieHeader));
-            console.log(
-                "Token cookie exists:",
-                Boolean(
-                    cookieHeader?.split(";").some(
-                        (item) => item.trim().startsWith("token=")
-                    )
-                )
-            );
-            console.log("=======================================");
-
-            console.log("Socket handshake origin:", socket.handshake.headers.origin);
-            console.log("Socket handshake cookie received:", Boolean(cookieHeader));
 
             if (!cookieHeader) {
-                console.error("Socket authentication failed: token cookie missing");
-                return next(new Error("Unauthorized"));
+                console.error("AUTH FAILED: Cookie missing");
+                return next(new Error("Missing authentication cookie"));
             }
 
             const token = cookieHeader
@@ -113,11 +107,11 @@ function initializeSocket(server) {
                 ?.slice("token=".length);
 
             if (!token) {
-                return next(new Error("Unauthorized"));
+                console.error("AUTH FAILED: Token cookie missing");
+                return next(new Error("Token cookie missing"));
             }
-            if (!token) {
-                return next(new Error("Unauthorized"));
-            }
+
+            console.log("Token cookie found: Yes");
 
             // Check token blacklist.
             const blacklistedToken = await BlacklistToken
@@ -125,7 +119,8 @@ function initializeSocket(server) {
                 .select("_id");
 
             if (blacklistedToken) {
-                return next(new Error("Unauthorized"));
+                console.error("AUTH FAILED: Token is blacklisted");
+                return next(new Error("Token blacklisted"));
             }
 
             // Verify JWT.
@@ -140,7 +135,8 @@ function initializeSocket(server) {
 
             if (decoded.role === "user" && decoded.id) {
                 if (!isValidId(decoded.id)) {
-                    return next(new Error("Unauthorized"));
+                    console.error("AUTH FAILED: Invalid user ID");
+                    return next(new Error("Invalid user ID"));
                 }
 
                 account = await userModel
@@ -155,7 +151,8 @@ function initializeSocket(server) {
                 decoded._id
             ) {
                 if (!isValidId(decoded._id)) {
-                    return next(new Error("Unauthorized"));
+                    console.error("AUTH FAILED: Invalid captain ID");
+                    return next(new Error("Invalid captain ID"));
                 }
 
                 account = await captainModel
@@ -166,39 +163,71 @@ function initializeSocket(server) {
                 userType = "captain";
 
             } else {
-                return next(new Error("Unauthorized"));
+                console.error("AUTH FAILED: Invalid JWT payload");
+                return next(new Error("Invalid token payload"));
             }
 
             if (!account) {
-                return next(new Error("Unauthorized"));
+                console.error("AUTH FAILED: Account not found");
+                return next(new Error("Account not found"));
             }
 
             // Store authenticated identity.
             socket.data.userId = String(userId);
             socket.data.userType = userType;
 
+            console.log("AUTH SUCCESS:", {
+                userId: socket.data.userId,
+                userType: socket.data.userType,
+            });
+
+            console.log("=======================================\n");
+
             next();
 
         } catch (err) {
             console.error(
-                "Socket authentication error:",
+                "SOCKET AUTH ERROR:",
+                err.name,
                 err.message
             );
 
-            next(new Error("Unauthorized"));
+            next(new Error("Socket authentication failed"));
         }
     });
 
-    // Handle authenticated socket connections.
+    // =========================================
+    // AUTHENTICATED CONNECTION
+    // =========================================
+
     io.on("connection", (socket) => {
-        console.log(`Socket connected: ${socket.id}`);
+        console.log("Socket connected:", socket.id);
 
         const { userId, userType } = socket.data;
 
-        // Register socket ID in the authenticated account.
+        console.log("Authenticated socket identity:", {
+            socketId: socket.id,
+            userId,
+            userType,
+        });
+
+        // =========================================
+        // REGISTER SOCKET ID
+        // =========================================
+
         socket.on("joinRoom", async () => {
             try {
+                console.log("JOIN ROOM REQUEST:", {
+                    socketId: socket.id,
+                    userId,
+                    userType,
+                });
+
                 if (!userId || !userType) {
+                    console.error(
+                        "JOIN ROOM FAILED: Missing authenticated identity"
+                    );
+
                     return socket.disconnect(true);
                 }
 
@@ -206,11 +235,18 @@ function initializeSocket(server) {
                     await userModel.findByIdAndUpdate(userId, {
                         socketId: socket.id,
                     });
+
                 } else if (userType === "captain") {
                     await captainModel.findByIdAndUpdate(userId, {
                         socketId: socket.id,
                     });
+
                 } else {
+                    console.error(
+                        "JOIN ROOM FAILED: Invalid user type",
+                        userType
+                    );
+
                     return socket.disconnect(true);
                 }
 
@@ -227,10 +263,18 @@ function initializeSocket(server) {
             }
         });
 
-        // Captain location updates.
+        // =========================================
+        // CAPTAIN LOCATION UPDATES
+        // =========================================
+
         socket.on("update-location-captain", async (data) => {
             try {
                 if (userType !== "captain") {
+                    console.error(
+                        "CAPTAIN LOCATION REJECTED: Invalid socket role",
+                        { userId, userType }
+                    );
+
                     return socket.disconnect(true);
                 }
 
@@ -239,13 +283,20 @@ function initializeSocket(server) {
                 const location = validateLocation(data?.location);
 
                 if (!location) {
+                    console.warn(
+                        "Invalid captain location:",
+                        data?.location
+                    );
+
                     return socket.emit("error", {
                         message: "Invalid captain location data",
                     });
                 }
 
                 // Update authenticated captain's GPS location.
-                const locationUpdateCutoff = new Date(Date.now() - 10_000);
+                const locationUpdateCutoff = new Date(
+                    Date.now() - 10_000
+                );
 
                 await captainModel.findOneAndUpdate(
                     {
@@ -253,7 +304,11 @@ function initializeSocket(server) {
                         $or: [
                             { locationUpdatedAt: { $exists: false } },
                             { locationUpdatedAt: null },
-                            { locationUpdatedAt: { $lte: locationUpdateCutoff } },
+                            {
+                                locationUpdatedAt: {
+                                    $lte: locationUpdateCutoff,
+                                },
+                            },
                         ],
                     },
                     {
@@ -276,6 +331,7 @@ function initializeSocket(server) {
                 }
 
                 if (!isValidId(rideId)) {
+                    console.warn("Invalid ride ID:", rideId);
                     return;
                 }
 
@@ -320,10 +376,18 @@ function initializeSocket(server) {
             }
         });
 
-        // Passenger location updates.
+        // =========================================
+        // PASSENGER LOCATION UPDATES
+        // =========================================
+
         socket.on("update-location-user", async (data) => {
             try {
                 if (userType !== "user") {
+                    console.error(
+                        "PASSENGER LOCATION REJECTED: Invalid socket role",
+                        { userId, userType }
+                    );
+
                     return socket.disconnect(true);
                 }
 
@@ -331,10 +395,7 @@ function initializeSocket(server) {
                 const { rideId } = data || {};
                 const location = validateLocation(data?.location);
 
-                if (
-                    !isValidId(rideId) ||
-                    !location
-                ) {
+                if (!isValidId(rideId) || !location) {
                     return socket.emit("error", {
                         message: "Invalid passenger location data",
                     });
@@ -381,8 +442,18 @@ function initializeSocket(server) {
             }
         });
 
-        // Clean up disconnected socket IDs.
-        socket.on("disconnect", async () => {
+        // =========================================
+        // DISCONNECT CLEANUP
+        // =========================================
+
+        socket.on("disconnect", async (reason) => {
+            console.warn("Socket disconnected:", {
+                socketId: socket.id,
+                userId,
+                userType,
+                reason,
+            });
+
             try {
                 if (userType === "user") {
                     await userModel.findOneAndUpdate(
@@ -411,7 +482,9 @@ function initializeSocket(server) {
                     );
                 }
 
-                console.log(`Socket disconnected: ${socket.id}`);
+                console.log(
+                    `Socket cleanup completed: ${socket.id}`
+                );
 
             } catch (err) {
                 console.error(
@@ -425,7 +498,10 @@ function initializeSocket(server) {
     return io;
 }
 
-// Send message to a specific socket.
+// =========================================
+// SEND MESSAGE TO A SPECIFIC SOCKET
+// =========================================
+
 function sendMessageToSocketID(socketId, eventName, data) {
     if (!io) {
         throw new Error(
