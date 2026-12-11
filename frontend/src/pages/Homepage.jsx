@@ -50,6 +50,65 @@ const Homepage = () => {
   const [suggestions, setSuggestions] = useState([]);
   const [activeField, setActiveField] = useState("");
 
+
+  const suggestionRequestRef = useRef(null);
+  const lastSuggestionQueryRef = useRef("");
+
+  const handleSearchSuggestions = async (field) => {
+    const value = (
+      field === "pickup" ? pickup : destination
+    ).trim();
+
+    if (value.length < 3) {
+      setSuggestions([]);
+      return;
+    }
+
+    const queryKey = `${field}:${value.toLowerCase()}`;
+
+    // Prevent duplicate requests for the same search.
+    if (lastSuggestionQueryRef.current === queryKey) {
+      return;
+    }
+
+    // Cancel any previous request.
+    suggestionRequestRef.current?.abort();
+
+    const controller = new AbortController();
+    suggestionRequestRef.current = controller;
+
+    setActiveField(field);
+    setpanelOpen(true);
+    setSuggestions([]);
+    setError(null);
+
+    try {
+      const res = await axiosInstance.get("/map/suggestions", {
+        params: { input: value },
+        signal: controller.signal,
+        timeout: 15000,
+      });
+
+      if (!controller.signal.aborted) {
+        setSuggestions(res.data?.data || []);
+        lastSuggestionQueryRef.current = queryKey;
+      }
+    } catch (err) {
+      if (err.code !== "ERR_CANCELED") {
+        console.error("Suggestion request failed:", {
+          status: err.response?.status,
+          message: err.response?.data?.message || err.message,
+        });
+
+        setError(
+          err.response?.data?.message ||
+          "Unable to search addresses. Please try again."
+        );
+      }
+    }
+  };
+
+
   const [rideEstimate, setRideEstimate] = useState(null);
 
   const [loading, setLoading] = useState(false);
@@ -158,48 +217,18 @@ const Homepage = () => {
   }, [lookingForDriver]);
 
 
-  // Optimized address suggestions
-  // Optimized address suggestions
-  useEffect(() => {
-    const value = (
-      activeField === "pickup" ? pickup : destination
-    ).trim();
+  // Clear suggestions and reset search tracking when panel closes.
+useEffect(() => {
+  if (!panelOpen) {
+    suggestionRequestRef.current?.abort();
+    suggestionRequestRef.current = null;
 
-    // 1. Don't request if panel is closed or input has fewer than 3 characters
-    if (!panelOpen || !activeField || value.length < 3) {
-      setSuggestions([]);
-      return;
-    }
+    setSuggestions([]);
 
-    // 2. Create controller to cancel previous requests
-    const controller = new AbortController();
-
-    // 3. Wait 600ms after the user stops typing
-    const timer = setTimeout(async () => {
-      try {
-        const res = await axiosInstance.get("/map/suggestions", {
-          params: { input: value },
-          signal: controller.signal,
-        });
-
-        if (!controller.signal.aborted) {
-          setSuggestions(res.data?.data || []);
-        }
-      } catch (err) {
-        if (err.code !== "ERR_CANCELED") {
-          console.error("Suggestion request failed:", err);
-        }
-      }
-    }, 1000);
-
-    // 4. Cancel timer and request when input, field, or panel state changes
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-
-  }, [pickup, destination, activeField, panelOpen]);
-
+    // Allow the same address to be searched again.
+    lastSuggestionQueryRef.current = "";
+  }
+}, [panelOpen]);
 
   // Get fare, duration and distance
   const handleFindRide = async () => {
@@ -852,10 +881,19 @@ const Homepage = () => {
                             <input
                               type="text"
                               value={pickup}
-                              onChange={(e) => setPickup(e.target.value)}
+                              onChange={(e) => {
+  setPickup(e.target.value);
+  lastSuggestionQueryRef.current = "";
+}}
                               onFocus={() => {
                                 setActiveField("pickup");
                                 setpanelOpen(true);
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  handleSearchSuggestions("pickup");
+                                }
                               }}
                               placeholder="Enter pickup location"
                               className="flex-1 min-w-0 bg-[#F8FAF7] border border-[#E4E9E3] rounded-xl px-3 py-3 text-sm text-[#17211D] outline-none focus:border-[#A8C85A] focus:ring-2 focus:ring-[#EEF5D8]"
@@ -882,11 +920,20 @@ const Homepage = () => {
                           <input
                             type="text"
                             value={destination}
-                            onChange={(e) => setDestination(e.target.value)}
+                            onChange={(e) => {
+  setDestination(e.target.value);
+  lastSuggestionQueryRef.current = "";
+}}
                             onFocus={() => {
                               setActiveField("destination");
                               setpanelOpen(true);
                             }}
+                            onKeyDown={(e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    handleSearchSuggestions("destination");
+  }
+}}
                             placeholder="Where are you going?"
                             className="w-full bg-[#F8FAF7] border border-[#E4E9E3] rounded-xl px-3 py-3 text-sm text-[#17211D] outline-none focus:border-[#A8C85A] focus:ring-2 focus:ring-[#EEF5D8]"
                           />
@@ -1050,10 +1097,19 @@ const Homepage = () => {
                       <input
                         type="text"
                         value={pickup}
-                        onChange={(e) => setPickup(e.target.value)}
+                        onChange={(e) => {
+  setPickup(e.target.value);
+  lastSuggestionQueryRef.current = "";
+}}
                         onFocus={() => {
                           setActiveField("pickup");
                           setpanelOpen(true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleSearchSuggestions("pickup");
+                          }
                         }}
                         placeholder="Enter pickup location"
                         className="flex-1 min-w-0 h-[46px] px-4 bg-[#F5F7F3] rounded-xl text-sm font-medium text-[#17211D] placeholder:text-[#87928B] outline-none border border-transparent focus:border-[#A8C85A] focus:bg-white transition"
@@ -1080,11 +1136,20 @@ const Homepage = () => {
                     <input
                       type="text"
                       value={destination}
-                      onChange={(e) => setDestination(e.target.value)}
+                      onChange={(e) => {
+                        setDestination(e.target.value);
+                        lastSuggestionQueryRef.current = "";
+                      }}
                       onFocus={() => {
                         setActiveField("destination");
                         setpanelOpen(true);
                       }}
+                      onKeyDown={(e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    handleSearchSuggestions("destination");
+  }
+}}
                       placeholder="Where are you going?"
                       className="flex-1 min-w-0 h-[46px] px-4 bg-[#F5F7F3] rounded-xl text-sm font-medium text-[#17211D] placeholder:text-[#87928B] outline-none border border-transparent focus:border-[#A8C85A] focus:bg-white transition"
                     />

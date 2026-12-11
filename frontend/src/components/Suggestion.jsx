@@ -1,6 +1,6 @@
 
 import React from "react";
-import { FaMapMarkerAlt, FaArrowRight, FaLocationArrow } from "react-icons/fa";
+import { FaMapMarkerAlt, FaArrowRight } from "react-icons/fa";
 
 const Suggestion = ({
   suggestions = [],
@@ -10,10 +10,16 @@ const Suggestion = ({
   setpanelOpen,
 }) => {
   const handleSelect = (item) => {
+    const selectedAddress = item?.title?.trim();
+
+    if (!selectedAddress) return;
+
     if (activeField === "pickup") {
-      setPickup(item.title);
+      setPickup(selectedAddress);
     } else if (activeField === "destination") {
-      setDestination(item.title);
+      setDestination(selectedAddress);
+    } else {
+      return;
     }
 
     setpanelOpen(false);
@@ -32,7 +38,7 @@ const Suggestion = ({
           </h3>
 
           <p className="mt-1.5 max-w-[220px] text-xs leading-relaxed text-[#849087]">
-            Start typing a location name or address to see suggestions
+            Search for a location to see available suggestions.
           </p>
         </div>
       ) : (
@@ -44,23 +50,20 @@ const Suggestion = ({
               onClick={() => handleSelect(item)}
               className="group flex w-full items-center gap-3 rounded-xl px-3 py-3.5 text-left transition-all duration-200 hover:bg-[#F5F8EF] active:scale-[0.99] md:px-4"
             >
-              {/* Location icon */}
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F3ED] text-[#526D18] transition-colors duration-200 group-hover:bg-[#D7F36A] group-hover:text-[#17211D]">
                 <FaMapMarkerAlt className="text-base" />
               </div>
 
-              {/* Location details */}
               <div className="min-w-0 flex-1">
                 <h2 className="truncate text-sm font-bold text-[#17211D]">
                   {item.title}
                 </h2>
 
                 <p className="mt-1 truncate text-xs text-[#849087]">
-                  {item.address}
+                  {item.address || item.type || "Location"}
                 </p>
               </div>
 
-              {/* Select indicator */}
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#A0AAA0] transition-all group-hover:bg-[#D7F36A] group-hover:text-[#17211D]">
                 <FaArrowRight className="text-xs" />
               </div>
