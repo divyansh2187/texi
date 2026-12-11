@@ -3,6 +3,55 @@ const axios = require("axios");
 const captainModel = require("../models/CaptianModel");
 
 
+// Nominatim request queue and cache
+const nominatimCache = new Map();
+
+let nominatimQueue = Promise.resolve();
+let lastNominatimRequest = 0;
+
+const NOMINATIM_MIN_INTERVAL = 1100;
+const NOMINATIM_CACHE_TTL = 24 * 60 * 60 * 1000;
+
+const nominatimRequest = (endpoint, params) => {
+    const cacheKey = `${endpoint}:${JSON.stringify(params)}`;
+
+    const cached = nominatimCache.get(cacheKey);
+
+    if (cached && cached.expiresAt > Date.now()) {
+        return Promise.resolve(cached.data);
+    }
+
+    const request = nominatimQueue.then(async () => {
+        const remaining =
+            NOMINATIM_MIN_INTERVAL -
+            (Date.now() - lastNominatimRequest);
+
+        if (remaining > 0) {
+            await new Promise(resolve =>
+                setTimeout(resolve, remaining)
+            );
+        }
+
+        lastNominatimRequest = Date.now();
+
+        const response = await mapApi.get(endpoint, {
+            params,
+            timeout: 15000,
+        });
+
+        nominatimCache.set(cacheKey, {
+            data: response.data,
+            expiresAt: Date.now() + NOMINATIM_CACHE_TTL,
+        });
+
+        return response.data;
+    });
+
+    // Keep the queue operational after a failed request.
+    nominatimQueue = request.catch(() => {});
+
+    return request;
+};
 
 
 const getAddressCoordinates = async (address) => {
@@ -10,24 +59,20 @@ const getAddressCoordinates = async (address) => {
         throw new Error("Address is required");
     }
 
-    const response = await mapApi.get("/search", {
-        params: {
-            format: "json",
-            q: address,
-            limit: 10
-        },
-        timeout: 10000
+    const data = await nominatimRequest("/search", {
+        format: "jsonv2",
+        q: address.trim(),
+        limit: 1,
+        countrycodes: "in",
     });
 
-    const data = response.data;
-
-    if (!data.length) {
+    if (!Array.isArray(data) || !data.length) {
         throw new Error("Address not found");
     }
 
     return {
         lat: Number(data[0].lat),
-        lon: Number(data[0].lon)
+        lon: Number(data[0].lon),
     };
 };
 
@@ -171,30 +216,26 @@ const getRouteBetweenCoordinates = async (
 
 
 const getAddressSuggestions = async (input) => {
-    if (!input || !input.trim()) {
+    if (!input?.trim()) {
         throw new Error("Input parameter is required");
     }
 
-    const response = await mapApi.get("/search", {
-        params: {
-            format: "json",
-            q: input,
-            limit: 10,
-            addressdetails: 1,
-            countrycodes: "in"
-        },
-        timeout: 10000
+    const data = await nominatimRequest("/search", {
+        format: "jsonv2",
+        q: input.trim(),
+        limit: 5,
+        addressdetails: 1,
+        countrycodes: "in",
     });
 
-    return response.data.map((item) => ({
+    return data.map((item) => ({
         place_id: item.place_id,
         title: item.display_name,
         type: item.type,
-
         location: {
             lat: Number(item.lat),
-            lon: Number(item.lon)
-        }
+            lon: Number(item.lon),
+        },
     }));
 };
 
@@ -217,15 +258,12 @@ const reverseGeocode = async (lat, lng) => {
     }
 
     try {
-        const response = await mapApi.get("/reverse", {
-            params: {
-                format: "jsonv2",
-                lat: latitude,
-                lon: longitude,
-                addressdetails: 1,
-            },
-            timeout: 15000,
-        });
+     const data = await nominatimRequest("/reverse", {
+    format: "jsonv2",
+    lat: latitude,
+    lon: longitude,
+    addressdetails: 1,
+});
 
         if (!response.data?.display_name) {
             const error = new Error("No address found for these coordinates");
