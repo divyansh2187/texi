@@ -11,12 +11,18 @@ export const SocketContext = createContext();
 
 const socket = io(import.meta.env.VITE_BASEURL, {
     autoConnect: false,
-    transports: ["websocket"],
+
+    // Allow WebSocket and HTTP polling fallback.
+    transports: ["polling", "websocket"],
+    upgrade: true,
+
     withCredentials: true,
+
     reconnection: true,
     reconnectionAttempts: Infinity,
     reconnectionDelay: 1000,
     reconnectionDelayMax: 5000,
+    timeout: 20000,
 });
 
 const SocketProvider = ({ children }) => {
@@ -25,6 +31,7 @@ const SocketProvider = ({ children }) => {
 
     const connectSocket = useCallback(() => {
         if (!socket.connected && !socket.active) {
+            console.log("Starting socket connection...");
             socket.connect();
         }
     }, []);
@@ -41,6 +48,7 @@ const SocketProvider = ({ children }) => {
     useEffect(() => {
         const onConnect = () => {
             console.log("Socket connected:", socket.id);
+            console.log("Socket transport:", socket.io.engine.transport.name);
 
             setIsConnected(true);
             setIsReconnecting(false);
@@ -51,11 +59,17 @@ const SocketProvider = ({ children }) => {
 
             setIsConnected(false);
 
-            // Socket.IO automatically reconnects for
-            // unexpected server/transport disconnections.
             if (reason !== "io client disconnect") {
                 setIsReconnecting(true);
             }
+        };
+
+        const onConnectError = (error) => {
+            console.error("Socket connection error:", error.message);
+            console.error("Socket error details:", error);
+
+            setIsConnected(false);
+            setIsReconnecting(true);
         };
 
         const onReconnectAttempt = (attempt) => {
@@ -75,6 +89,7 @@ const SocketProvider = ({ children }) => {
 
         socket.on("connect", onConnect);
         socket.on("disconnect", onDisconnect);
+        socket.on("connect_error", onConnectError);
 
         socket.io.on("reconnect_attempt", onReconnectAttempt);
         socket.io.on("reconnect_error", onReconnectError);
@@ -83,6 +98,7 @@ const SocketProvider = ({ children }) => {
         return () => {
             socket.off("connect", onConnect);
             socket.off("disconnect", onDisconnect);
+            socket.off("connect_error", onConnectError);
 
             socket.io.off("reconnect_attempt", onReconnectAttempt);
             socket.io.off("reconnect_error", onReconnectError);
