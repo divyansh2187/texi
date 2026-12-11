@@ -65,30 +65,56 @@ function isValidId(id) {
 function initializeSocket(server) {
     io = new Server(server, {
         cors: {
-            origin: allowedOrigins,
+            origin: (origin, callback) => {
+                // Allow requests without an Origin header, such as server-side clients.
+                if (!origin || allowedOrigins.includes(origin)) {
+                    return callback(null, true);
+                }
+
+                console.error("Socket CORS rejected origin:", origin);
+                return callback(new Error("Not allowed by Socket.IO CORS"));
+            },
             methods: ["GET", "POST"],
             credentials: true,
         },
+        transports: ["polling", "websocket"],
     });
 
     // Authenticate socket connections.
     io.use(async (socket, next) => {
         try {
-           const cookieHeader = socket.handshake.headers.cookie;
+            const cookieHeader = socket.handshake.headers.cookie;
 
-if (!cookieHeader) {
-    return next(new Error("Unauthorized"));
-}
+            console.log("========== SOCKET AUTH DEBUG ==========");
+            console.log("Origin:", socket.handshake.headers.origin);
+            console.log("Cookie received:", Boolean(cookieHeader));
+            console.log(
+                "Token cookie exists:",
+                Boolean(
+                    cookieHeader?.split(";").some(
+                        (item) => item.trim().startsWith("token=")
+                    )
+                )
+            );
+            console.log("=======================================");
 
-const token = cookieHeader
-    .split(";")
-    .map((item) => item.trim())
-    .find((item) => item.startsWith("token="))
-    ?.slice("token=".length);
+            console.log("Socket handshake origin:", socket.handshake.headers.origin);
+            console.log("Socket handshake cookie received:", Boolean(cookieHeader));
 
-if (!token) {
-    return next(new Error("Unauthorized"));
-}
+            if (!cookieHeader) {
+                console.error("Socket authentication failed: token cookie missing");
+                return next(new Error("Unauthorized"));
+            }
+
+            const token = cookieHeader
+                .split(";")
+                .map((item) => item.trim())
+                .find((item) => item.startsWith("token="))
+                ?.slice("token=".length);
+
+            if (!token) {
+                return next(new Error("Unauthorized"));
+            }
             if (!token) {
                 return next(new Error("Unauthorized"));
             }
@@ -170,36 +196,36 @@ if (!token) {
         const { userId, userType } = socket.data;
 
         // Register socket ID in the authenticated account.
-      socket.on("joinRoom", async () => {
-    try {
-        if (!userId || !userType) {
-            return socket.disconnect(true);
-        }
+        socket.on("joinRoom", async () => {
+            try {
+                if (!userId || !userType) {
+                    return socket.disconnect(true);
+                }
 
-        if (userType === "user") {
-            await userModel.findByIdAndUpdate(userId, {
-                socketId: socket.id,
-            });
-        } else if (userType === "captain") {
-            await captainModel.findByIdAndUpdate(userId, {
-                socketId: socket.id,
-            });
-        } else {
-            return socket.disconnect(true);
-        }
+                if (userType === "user") {
+                    await userModel.findByIdAndUpdate(userId, {
+                        socketId: socket.id,
+                    });
+                } else if (userType === "captain") {
+                    await captainModel.findByIdAndUpdate(userId, {
+                        socketId: socket.id,
+                    });
+                } else {
+                    return socket.disconnect(true);
+                }
 
-        console.log(
-            `${userType} registered successfully | ID: ${userId} | Socket: ${socket.id}`
-        );
+                console.log(
+                    `${userType} registered successfully | ID: ${userId} | Socket: ${socket.id}`
+                );
 
-    } catch (err) {
-        console.error("Socket registration error:", err);
+            } catch (err) {
+                console.error("Socket registration error:", err);
 
-        socket.emit("error", {
-            message: "Unable to register socket connection",
+                socket.emit("error", {
+                    message: "Unable to register socket connection",
+                });
+            }
         });
-    }
-});
 
         // Captain location updates.
         socket.on("update-location-captain", async (data) => {
