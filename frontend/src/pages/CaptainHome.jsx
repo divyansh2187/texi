@@ -31,7 +31,13 @@ import { logoutCaptain } from "../api/captainApi";
 
 const CaptainHome = () => {
   const { captain, setCaptain } = useContext(CaptainDataContext);
-  const { socket, sendMessage, receiveMessage, disconnectSocket } = useContext(SocketContext);
+  const {
+    socket,
+    connectSocket,
+    sendMessage,
+    receiveMessage,
+    disconnectSocket,
+} = useContext(SocketContext);
 
   const navigate = useNavigate();
 
@@ -129,63 +135,81 @@ const CaptainHome = () => {
     });
   }, [confirmRidePanel]);
 
-  // CAPTAIN SOCKET + GPS
-  useEffect(() => {
+
+
+// CAPTAIN SOCKET + GPS
+useEffect(() => {
     if (!captain?._id) return;
 
-    console.log("Captain ID:", captain._id);
+    // Connect socket when captain dashboard opens
+    connectSocket();
+
+    let latestLocation = null;
 
     const joinCaptainRoom = () => {
-      socket.emit("joinRoom", {
-        userId: captain._id,
-        userType: "captain",
-      });
+        console.log("Joining captain room:", captain._id);
+
+        socket.emit("joinRoom", {
+            userId: captain._id,
+            userType: "captain",
+        });
+
+        if (latestLocation) {
+            socket.emit("update-location-captain", {
+                captainId: captain._id,
+                location: latestLocation,
+            });
+        }
     };
 
     socket.on("connect", joinCaptainRoom);
 
     if (socket.connected) {
-      joinCaptainRoom();
+        joinCaptainRoom();
     }
 
     if (!navigator.geolocation) {
-      console.error("Geolocation is not supported");
-      return;
+        console.error("Geolocation is not supported");
+
+        return () => {
+            socket.off("connect", joinCaptainRoom);
+        };
     }
 
     const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const latitude = position.coords.latitude;
-        const longitude = position.coords.longitude;
+        (position) => {
+            const currentLocation = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude,
+            };
 
-        setCurrentLocation({
-          lat: latitude,
-          lng: longitude,
-        });
+            latestLocation = currentLocation;
+            setCurrentLocation(currentLocation);
 
-        sendMessage("update-location-captain", {
-          captainId: captain._id,
-          location: {
-            lat: latitude,
-            lng: longitude,
-          },
-        });
-      },
-      (error) => {
-        console.error("Captain GPS error:", error.message);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 1000,
-      }
+            if (socket.connected) {
+                socket.emit("update-location-captain", {
+                    captainId: captain._id,
+                    location: currentLocation,
+                });
+            }
+        },
+        (error) => {
+            console.error("Captain GPS error:", error.message);
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 1000,
+        }
     );
 
     return () => {
-      socket.off("connect", joinCaptainRoom);
-      navigator.geolocation.clearWatch(watchId);
+        socket.off("connect", joinCaptainRoom);
+        navigator.geolocation.clearWatch(watchId);
     };
-  }, [captain?._id, socket, sendMessage]);
+}, [captain?._id, socket, connectSocket]);
+
+
 
   // RECEIVE NEW RIDE
   useEffect(() => {

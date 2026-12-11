@@ -88,22 +88,22 @@ const Homepage = () => {
     }
   };
 
-  
-// Mobile booking sheet animation
-useGSAP(() => {
-  if (!panelref.current) return;
 
-  gsap.to(panelref.current, {
-    height: panelOpen ? "70dvh" : "260px",
-    duration: 0.4,
-    ease: "power2.inOut",
-  });
+  // Mobile booking sheet animation
+  useGSAP(() => {
+    if (!panelref.current) return;
 
-  gsap.to(panelcloseref.current, {
-    opacity: panelOpen ? 1 : 0,
-    duration: 0.25,
-  });
-}, [panelOpen]);
+    gsap.to(panelref.current, {
+      height: panelOpen ? "70dvh" : "260px",
+      duration: 0.4,
+      ease: "power2.inOut",
+    });
+
+    gsap.to(panelcloseref.current, {
+      opacity: panelOpen ? 1 : 0,
+      duration: 0.25,
+    });
+  }, [panelOpen]);
 
 
   // Vehicle panel animation - mobile
@@ -158,17 +158,17 @@ useGSAP(() => {
   }, [lookingForDriver]);
 
 
-// Optimized address suggestions
-// Optimized address suggestions
-useEffect(() => {
+  // Optimized address suggestions
+  // Optimized address suggestions
+  useEffect(() => {
     const value = (
-        activeField === "pickup" ? pickup : destination
+      activeField === "pickup" ? pickup : destination
     ).trim();
 
     // 1. Don't request if panel is closed or input has fewer than 3 characters
     if (!panelOpen || !activeField || value.length < 3) {
-        setSuggestions([]);
-        return;
+      setSuggestions([]);
+      return;
     }
 
     // 2. Create controller to cancel previous requests
@@ -176,29 +176,29 @@ useEffect(() => {
 
     // 3. Wait 600ms after the user stops typing
     const timer = setTimeout(async () => {
-        try {
-            const res = await axiosInstance.get("/map/suggestions", {
-                params: { input: value },
-                signal: controller.signal,
-            });
+      try {
+        const res = await axiosInstance.get("/map/suggestions", {
+          params: { input: value },
+          signal: controller.signal,
+        });
 
-            if (!controller.signal.aborted) {
-                setSuggestions(res.data?.data || []);
-            }
-        } catch (err) {
-            if (err.code !== "ERR_CANCELED") {
-                console.error("Suggestion request failed:", err);
-            }
+        if (!controller.signal.aborted) {
+          setSuggestions(res.data?.data || []);
         }
+      } catch (err) {
+        if (err.code !== "ERR_CANCELED") {
+          console.error("Suggestion request failed:", err);
+        }
+      }
     }, 1000);
 
     // 4. Cancel timer and request when input, field, or panel state changes
     return () => {
-        clearTimeout(timer);
-        controller.abort();
+      clearTimeout(timer);
+      controller.abort();
     };
 
-}, [pickup, destination, activeField, panelOpen]);
+  }, [pickup, destination, activeField, panelOpen]);
 
 
   // Get fare, duration and distance
@@ -225,7 +225,6 @@ useEffect(() => {
     }
   };
 
-  // Create ride
   // Create ride
   const handleCreateRide = async () => {
 
@@ -288,84 +287,84 @@ useEffect(() => {
     }
   };
 
-const handleUseCurrentLocation = () => {
+  const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
-        setError("Geolocation is not supported by your browser.");
-        return;
+      setError("Geolocation is not supported by your browser.");
+      return;
     }
 
     setGettingPickup(true);
     setError(null);
 
     navigator.geolocation.getCurrentPosition(
-        async (position) => {
-            const latitude = position.coords.latitude;
-            const longitude = position.coords.longitude;
+      async (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
 
-            try {
-                // Update current GPS location
-                setCurrentLocation({
-                    lat: latitude,
-                    lng: longitude,
-                });
+        try {
+          // Update current GPS location
+          setCurrentLocation({
+            lat: latitude,
+            lng: longitude,
+          });
 
-                // Fetch address only after button click
-                const res = await axiosInstance.get(
-                    "/map/reverse-geocode",
-                    {
-                        params: {
-                            lat: latitude,
-                            lng: longitude,
-                        },
-                        timeout: 20000,
-                    }
-                );
-
-                const address = res.data.data?.address;
-
-                if (!address) {
-                    throw new Error("Unable to identify your current address.");
-                }
-
-                setPickup(address);
-                setActiveField("pickup");
-                setpanelOpen(false);
-
-            } catch (err) {
-                console.error("Current location lookup failed:", {
-                    status: err.response?.status,
-                    message: err.response?.data?.message || err.message,
-                });
-
-                setError(
-                    err.response?.data?.message ||
-                    "Unable to fetch your address. Please try again."
-                );
-            } finally {
-                setGettingPickup(false);
+          // Fetch address only after button click
+          const res = await axiosInstance.get(
+            "/map/reverse-geocode",
+            {
+              params: {
+                lat: latitude,
+                lng: longitude,
+              },
+              timeout: 20000,
             }
-        },
-        (geoError) => {
-            setGettingPickup(false);
+          );
 
-            const messages = {
-                1: "Please allow location access to use your current location.",
-                2: "Your current location is unavailable.",
-                3: "Location request timed out. Please try again.",
-            };
+          const address = res.data.data?.address;
 
-            setError(
-                messages[geoError.code] ||
-                "Unable to access your current location."
-            );
-        },
-        {
-            enableHighAccuracy: true,
-            timeout: 20000,
-            maximumAge: 0,
+          if (!address) {
+            throw new Error("Unable to identify your current address.");
+          }
+
+          setPickup(address);
+          setActiveField("pickup");
+          setpanelOpen(false);
+
+        } catch (err) {
+          console.error("Current location lookup failed:", {
+            status: err.response?.status,
+            message: err.response?.data?.message || err.message,
+          });
+
+          setError(
+            err.response?.data?.message ||
+            "Unable to fetch your address. Please try again."
+          );
+        } finally {
+          setGettingPickup(false);
         }
+      },
+      (geoError) => {
+        setGettingPickup(false);
+
+        const messages = {
+          1: "Please allow location access to use your current location.",
+          2: "Your location is unavailable. Please check your device location settings.",
+          3: "Location request timed out. Please enable GPS or try again."
+        };
+
+        setError(
+          messages[geoError.code] ||
+          "Unable to access your current location."
+        );
+      },
+      {
+        enableHighAccuracy: false,
+        timeout: 30000,
+        maximumAge: 60000,
+      }
     );
-};
+  };
 
 
   // Passenger receives ride confirmation
@@ -951,7 +950,7 @@ const handleUseCurrentLocation = () => {
         </main>
       </div>
 
-     
+
       {/* ================================================== */}
       {/* REDESIGNED MOBILE LAYOUT */}
       {/* ================================================== */}
@@ -999,7 +998,7 @@ const handleUseCurrentLocation = () => {
           </button>
         </header>
 
-        
+
         {/* Bottom Booking Interface */}
         <div className="absolute inset-0 z-10 flex flex-col justify-end pointer-events-none">
 

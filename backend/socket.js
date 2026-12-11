@@ -2,7 +2,7 @@
 const { Server } = require("socket.io");
 const mongoose = require("mongoose");
 const jwt = require("jsonwebtoken");
-const cookie = require("cookie");
+
 
 const userModel = require("./models/UserModel");
 const captainModel = require("./models/CaptianModel");
@@ -74,15 +74,21 @@ function initializeSocket(server) {
     // Authenticate socket connections.
     io.use(async (socket, next) => {
         try {
-            const cookieHeader = socket.handshake.headers.cookie;
+           const cookieHeader = socket.handshake.headers.cookie;
 
-            if (!cookieHeader) {
-                return next(new Error("Unauthorized"));
-            }
+if (!cookieHeader) {
+    return next(new Error("Unauthorized"));
+}
 
-            const cookies = cookie.parseCookie(cookieHeader);
-            const token = cookies.token;
+const token = cookieHeader
+    .split(";")
+    .map((item) => item.trim())
+    .find((item) => item.startsWith("token="))
+    ?.slice("token=".length);
 
+if (!token) {
+    return next(new Error("Unauthorized"));
+}
             if (!token) {
                 return next(new Error("Unauthorized"));
             }
@@ -164,31 +170,36 @@ function initializeSocket(server) {
         const { userId, userType } = socket.data;
 
         // Register socket ID in the authenticated account.
-        socket.on("joinRoom", async () => {
-            try {
-                if (!userId || !userType) {
-                    return socket.disconnect(true);
-                }
+      socket.on("joinRoom", async () => {
+    try {
+        if (!userId || !userType) {
+            return socket.disconnect(true);
+        }
 
-                if (userType === "user") {
-                    await userModel.findByIdAndUpdate(userId, {
-                        socketId: socket.id,
-                    });
+        if (userType === "user") {
+            await userModel.findByIdAndUpdate(userId, {
+                socketId: socket.id,
+            });
+        } else if (userType === "captain") {
+            await captainModel.findByIdAndUpdate(userId, {
+                socketId: socket.id,
+            });
+        } else {
+            return socket.disconnect(true);
+        }
 
-                } else if (userType === "captain") {
-                    await captainModel.findByIdAndUpdate(userId, {
-                        socketId: socket.id,
-                    });
-                }
+        console.log(
+            `${userType} registered successfully | ID: ${userId} | Socket: ${socket.id}`
+        );
 
-            } catch (err) {
-                console.error("Socket registration error:", err);
+    } catch (err) {
+        console.error("Socket registration error:", err);
 
-                socket.emit("error", {
-                    message: "Unable to register socket connection",
-                });
-            }
+        socket.emit("error", {
+            message: "Unable to register socket connection",
         });
+    }
+});
 
         // Captain location updates.
         socket.on("update-location-captain", async (data) => {

@@ -131,36 +131,26 @@ const POPup = ({ ride, setridePOPup, confirmRide }) => {
         </div>
       </div>
 
-      {/* Ride details */}
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <div className="min-w-0 rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
-          <h2 className="text-sm font-bold">
-            {ride?.distance ?? "--"} KM
-          </h2>
-          <p className="mt-1 text-[10px] font-medium text-white/50">
-            Distance
-          </p>
-        </div>
+{/* Ride details */}
+<div className="mt-4 grid grid-cols-3 gap-2">
+  <div className="rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
+    <h2 className="text-base font-bold"><p className="text-white">{ride?.distance ?? "--"} KM </p></h2>
+    <p className="mt-1 text-[10px] text-white/60">Distance</p>
+  </div>
 
-        <div className="min-w-0 rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
-          <h2 className="text-sm font-bold">
-            {ride?.duration ?? "--"} Min
-          </h2>
-          <p className="mt-1 text-[10px] font-medium text-white/50">
-            Ride time
-          </p>
-        </div>
+  <div className="rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
+    <h2 className="text-base font-bold"><p className="text-white">{ride?.duration ?? "--"} Min </p></h2>
+    <p className="mt-1 text-[10px] text-white/60">Ride time</p>
+  </div>
 
-        <div className="min-w-0 rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
-          <div className="flex items-center justify-center gap-1.5">
-            <FaMoneyBillWave className="text-xs text-[#D7F36A]" />
-            <h2 className="text-sm font-bold">Cash</h2>
-          </div>
-          <p className="mt-1 text-[10px] font-medium text-white/50">
-            Payment
-          </p>
-        </div>
-      </div>
+  <div className="rounded-xl bg-[#17211D] px-2 py-3 text-center text-white">
+    <div className="flex items-center justify-center gap-1.5">
+      <FaMoneyBillWave className="text-xs text-[#D7F36A]" />
+      <h2 className="text-base font-bold"><p className="text-white">Cash</p></h2>
+    </div>
+    <p className="mt-1 text-[10px] text-white/60">Payment</p>
+  </div>
+</div>
 
       {/* Actions */}
       <div className="mt-5 flex gap-3 border-t border-[#EDF0EA] pt-4">

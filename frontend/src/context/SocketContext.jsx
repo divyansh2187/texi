@@ -4,8 +4,8 @@ import React, {
     useState,
     useCallback,
 } from "react";
-import { io } from "socket.io-client";
 import { createContext } from "react";
+import { io } from "socket.io-client";
 
 export const SocketContext = createContext();
 
@@ -33,41 +33,68 @@ const SocketProvider = ({ children }) => {
         if (socket.connected || socket.active) {
             socket.disconnect();
         }
+
         setIsConnected(false);
         setIsReconnecting(false);
     }, []);
 
     useEffect(() => {
         const onConnect = () => {
-            console.log("Connected to socket server");
+            console.log("Socket connected:", socket.id);
+
             setIsConnected(true);
             setIsReconnecting(false);
         };
 
-        const onDisconnect = () => {
-            console.log("Disconnected from socket server");
+        const onDisconnect = (reason) => {
+            console.warn("Socket disconnected:", reason);
+
             setIsConnected(false);
-            setIsReconnecting(false);
+
+            // Socket.IO automatically reconnects for
+            // unexpected server/transport disconnections.
+            if (reason !== "io client disconnect") {
+                setIsReconnecting(true);
+            }
         };
 
-        const onReconnectAttempt = () => {
+        const onReconnectAttempt = (attempt) => {
+            console.log("Socket reconnect attempt:", attempt);
             setIsReconnecting(true);
+        };
+
+        const onReconnectError = (error) => {
+            console.error("Socket reconnection error:", error);
+            setIsReconnecting(true);
+        };
+
+        const onReconnectFailed = () => {
+            console.error("Socket reconnection failed");
+            setIsReconnecting(false);
         };
 
         socket.on("connect", onConnect);
         socket.on("disconnect", onDisconnect);
+
         socket.io.on("reconnect_attempt", onReconnectAttempt);
+        socket.io.on("reconnect_error", onReconnectError);
+        socket.io.on("reconnect_failed", onReconnectFailed);
 
         return () => {
             socket.off("connect", onConnect);
             socket.off("disconnect", onDisconnect);
+
             socket.io.off("reconnect_attempt", onReconnectAttempt);
+            socket.io.off("reconnect_error", onReconnectError);
+            socket.io.off("reconnect_failed", onReconnectFailed);
         };
     }, []);
 
     const sendMessage = useCallback((eventName, message) => {
         if (!socket.connected) {
-            console.warn(`Socket disconnected. Cannot send: ${eventName}`);
+            console.warn(
+                `Socket disconnected. Cannot send: ${eventName}`
+            );
             return false;
         }
 

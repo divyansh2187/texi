@@ -53,7 +53,7 @@ const getDistanceAndTimeService = async (origin, destination) => {
                     "Content-Type": "application/json",
                     Accept: "application/geo+json",
                 },
-                 timeout: 15000
+                timeout: 15000
             }
         );
 
@@ -183,7 +183,7 @@ const getAddressSuggestions = async (input) => {
             addressdetails: 1,
             countrycodes: "in"
         },
-          timeout: 10000
+        timeout: 10000
     });
 
     return response.data.map((item) => ({
@@ -200,44 +200,66 @@ const getAddressSuggestions = async (input) => {
 
 
 const reverseGeocode = async (lat, lng) => {
+    const latitude = Number(lat);
+    const longitude = Number(lng);
+
     if (
-        lat === undefined ||
-        lng === undefined ||
-        !Number.isFinite(Number(lat)) ||
-        !Number.isFinite(Number(lng)) ||
-        Number(lat) < -90 ||
-        Number(lat) > 90 ||
-        Number(lng) < -180 ||
-        Number(lng) > 180
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180
     ) {
-        throw new Error("Valid latitude and longitude are required");
+        const error = new Error("Valid latitude and longitude are required");
+        error.statusCode = 400;
+        throw error;
     }
 
     try {
         const response = await mapApi.get("/reverse", {
             params: {
-                format: "json",
-                lat,
-                lon: lng,
-                addressdetails: 1
+                format: "jsonv2",
+                lat: latitude,
+                lon: longitude,
+                addressdetails: 1,
             },
-            timeout: 10000
+            timeout: 15000,
         });
+
+        if (!response.data?.display_name) {
+            const error = new Error("No address found for these coordinates");
+            error.statusCode = 404;
+            throw error;
+        }
 
         return {
             address: response.data.display_name,
             lat: Number(response.data.lat),
-            lng: Number(response.data.lon)
+            lng: Number(response.data.lon),
         };
 
     } catch (error) {
         console.error("NOMINATIM REVERSE FAILURE:", {
+            message: error.message,
             status: error.response?.status,
-            headers: error.response?.headers,
-            body: error.response?.data
+            body: error.response?.data,
         });
 
-        throw error;
+        if (error.statusCode) {
+            throw error;
+        }
+
+        const serviceError = new Error(
+            error.response?.status === 429
+                ? "Location service is temporarily rate-limited."
+                : "Unable to retrieve your current address."
+        );
+
+        serviceError.statusCode =
+            error.response?.status === 429 ? 503 : 502;
+
+        throw serviceError;
     }
 };
 
