@@ -9,7 +9,8 @@ import { io } from "socket.io-client";
 
 export const SocketContext = createContext();
 
-const socket = io(import.meta.env.VITE_BASEURL, {
+const socket = io(window.location.origin, {
+    path: "/socket.io/",
     autoConnect: false,
 
     transports: ["polling", "websocket"],
