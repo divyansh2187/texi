@@ -76,18 +76,37 @@ const Riding = ({
         ? "https://cn-geo1.uber.com/image-proc/crop/resizecrop/udam/format=auto/width=552/height=552/srcb64=aHR0cHM6Ly90Yi1zdGF0aWMudWJlci5jb20vcHJvZC91ZGFtLWFzc2V0cy85NTM4NTEyZC1mZGUxLTRmNzMtYmQ1MS05Y2VmZjRlMjU0ZjEucG5n"
         : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTiYZNGPspo5yDiYR9DP05wsjLh1skE79Jfng&s";
 
-  // Receive captain's live location
-  useEffect(() => {
+// RECEIVE CAPTAIN'S LIVE LOCATION
+useEffect(() => {
     if (!ride?._id) return;
 
-    const cleanup = receiveMessage("captain-location-updated", (data) => {
-      if (String(data.rideId) !== String(ride._id)) return;
+    const handleCaptainLocation = (data) => {
+        if (!data?.rideId || !data?.location) return;
 
-      setCaptainLocation(data.location);
-    });
+        if (String(data.rideId) !== String(ride._id)) return;
+
+        const { lat, lng } = data.location;
+
+        if (
+            !Number.isFinite(Number(lat)) ||
+            !Number.isFinite(Number(lng))
+        ) {
+            return;
+        }
+
+        setCaptainLocation({
+            lat: Number(lat),
+            lng: Number(lng),
+        });
+    };
+
+    const cleanup = receiveMessage(
+        "captain-location-updated",
+        handleCaptainLocation
+    );
 
     return cleanup;
-  }, [ride?._id, receiveMessage]);
+}, [ride?._id, receiveMessage]);
 
   // Calculate route using the captain's live location
   useEffect(() => {

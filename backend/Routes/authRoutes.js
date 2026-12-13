@@ -3,101 +3,97 @@ const express = require("express");
 const router = express.Router();
 
 const jwt = require("jsonwebtoken");
-
+const mongoose = require("mongoose");
 const userModel = require("../models/UserModel");
 const captainModel = require("../models/CaptianModel");
 const blacklistTokenModel = require("../models/blacklistToken.model");
 
-router.get("/check", async (req, res) => {
-    const token = req.cookies?.token;
-
+// Validate one session independently.
+async function validateSession(token, expectedRole) {
     if (!token) {
-        return res.status(401).json({
-            authenticated: false
-        });
+        return null;
     }
 
     try {
-        // Check whether the token has been invalidated
         const isBlacklisted = await blacklistTokenModel.findOne({ token });
 
         if (isBlacklisted) {
-            return res.status(401).json({
-                authenticated: false,
-                message: "Token has been revoked"
-            });
+            return null;
         }
 
-        // Verify JWT
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET
-        );
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        // USER AUTHENTICATION
-        if (decoded.role === "user") {
-            if (!decoded.id) {
-                return res.status(401).json({
-                    authenticated: false,
-                    message: "Invalid user token"
-                });
-            }
+        if (decoded.role !== expectedRole) {
+            return null;
+        }
+
+        if (expectedRole === "user") {
+          if (!decoded.id || !mongoose.isValidObjectId(decoded.id)) {
+    return null;
+}
 
             const user = await userModel
                 .findById(decoded.id)
                 .select("-password");
 
             if (!user) {
-                return res.status(401).json({
-                    authenticated: false,
-                    message: "User not found"
-                });
+                return null;
             }
 
-            return res.status(200).json({
-                authenticated: true,
-                role: "user",
-                user
-            });
+            return user;
         }
 
-        // CAPTAIN AUTHENTICATION
-        if (decoded.role === "captain") {
-            if (!decoded._id) {
-                return res.status(401).json({
-                    authenticated: false,
-                    message: "Invalid captain token"
-                });
-            }
+        if (expectedRole === "captain") {
+           if (!decoded._id || !mongoose.isValidObjectId(decoded._id)) {
+    return null;
+}
 
             const captain = await captainModel
                 .findById(decoded._id)
                 .select("-password");
 
             if (!captain) {
-                return res.status(401).json({
-                    authenticated: false,
-                    message: "Captain not found"
-                });
+                return null;
             }
 
-            return res.status(200).json({
-                authenticated: true,
-                role: "captain",
-                captain
-            });
+            return captain;
         }
 
-        return res.status(401).json({
-            authenticated: false,
-            message: "Invalid token role"
+        return null;
+
+    } catch (err) {
+        // Invalid, expired, or otherwise unverifiable token.
+        return null;
+    }
+}
+
+// Check both authentication sessions.
+router.get("/check", async (req, res, next) => {
+    try {
+        const userToken = req.cookies?.userToken;
+        const captainToken = req.cookies?.captainToken;
+
+        const [user, captain] = await Promise.all([
+            validateSession(userToken, "user"),
+            validateSession(captainToken, "captain"),
+        ]);
+
+        return res.status(200).json({
+            authenticated: Boolean(user || captain),
+            sessions: {
+                user: {
+                    authenticated: Boolean(user),
+                    user: user || null,
+                },
+                captain: {
+                    authenticated: Boolean(captain),
+                    captain: captain || null,
+                },
+            },
         });
 
     } catch (err) {
-        return res.status(401).json({
-            authenticated: false,
-            message: "Authentication failed"
-        });
+        next(err);
     }
 });
 

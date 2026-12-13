@@ -42,7 +42,7 @@ module.exports.registerCaptain = async (req, res, next) => {
 
     return res
       .status(201)
-      .cookie("token", token, {
+      .cookie("captainToken", token, {
         ...cookieOptions,
         maxAge: 7 * 24 * 60 * 60 * 1000,
       })
@@ -90,7 +90,7 @@ module.exports.loginCaptain = async (req, res, next) => {
 
     return res
       .status(200)
-      .cookie("token", token, {
+      .cookie("captainToken", token, {
         ...cookieOptions,
         maxAge: 7 * 24 * 60 * 60 * 1000,
       })
@@ -109,8 +109,11 @@ module.exports.getCaptainProfile = async (req, res, next) => {
 
 module.exports.logoutCaptain = async (req, res, next) => {
   try {
-    const token =
-      req.cookies?.token || req.headers.authorization?.split(" ")[1];
+   const token =
+  req.cookies?.captainToken ||
+  (req.headers.authorization?.startsWith("Bearer ")
+    ? req.headers.authorization.slice(7)
+    : null);
 
     if (token) {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
@@ -125,7 +128,7 @@ module.exports.logoutCaptain = async (req, res, next) => {
       }
     }
 
-    res.clearCookie("token", cookieOptions);
+   res.clearCookie("captainToken", cookieOptions);
 
     return res.status(200).json({
       status: "success",

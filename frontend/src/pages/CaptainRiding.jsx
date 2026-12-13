@@ -196,23 +196,20 @@ const {
 useEffect(() => {
     if (!captain?._id) return;
 
-    // Connect socket when riding screen opens
-    connectSocket();
+    // Explicitly connect as captain
+    connectSocket("captain");
 
     let latestLocation = null;
 
     const joinCaptainRoom = () => {
         console.log("Captain rejoined room during ride");
 
-        socket.emit("joinRoom", {
-            userId: captain._id,
-            userType: "captain",
-        });
+        // Server identifies the captain from the authenticated socket
+        socket.emit("joinRoom");
 
         // Resend latest location after reconnection
         if (latestLocation) {
             socket.emit("update-location-captain", {
-                captainId: captain._id,
                 rideId: ride?._id,
                 location: latestLocation,
             });
@@ -245,7 +242,6 @@ useEffect(() => {
 
             if (socket.connected) {
                 socket.emit("update-location-captain", {
-                    captainId: captain._id,
                     rideId: ride?._id,
                     location: currentPosition,
                 });
@@ -266,7 +262,6 @@ useEffect(() => {
         navigator.geolocation.clearWatch(watchId);
     };
 }, [captain?._id, ride?._id, socket, connectSocket]);
-
 
   // RECEIVE PASSENGER LIVE LOCATION
   useEffect(() => {

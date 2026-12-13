@@ -18,7 +18,10 @@ const allowedOrigins = [
     process.env.FRONTEND_URL,
 ].filter(Boolean);
 
-// Validate latitude and longitude.
+// =========================================
+// VALIDATE LOCATION
+// =========================================
+
 function validateLocation(location) {
     if (!location || typeof location !== "object") {
         return null;
@@ -52,7 +55,10 @@ function validateLocation(location) {
     return { lat, lng };
 }
 
-// Validate MongoDB ObjectIds.
+// =========================================
+// VALIDATE MONGODB OBJECT ID
+// =========================================
+
 function isValidId(id) {
     return (
         typeof id === "string" &&
@@ -60,7 +66,10 @@ function isValidId(id) {
     );
 }
 
-// Initialize Socket.IO.
+// =========================================
+// INITIALIZE SOCKET.IO
+// =========================================
+
 function initializeSocket(server) {
     io = new Server(server, {
         cors: {
@@ -75,6 +84,7 @@ function initializeSocket(server) {
                     new Error("Not allowed by Socket.IO CORS")
                 );
             },
+
             methods: ["GET", "POST"],
             credentials: true,
         },
@@ -89,37 +99,49 @@ function initializeSocket(server) {
     io.use(async (socket, next) => {
         try {
             const cookieHeader = socket.handshake.headers.cookie;
+            const requestedRole = socket.handshake.auth?.role;
 
             console.log("\n========== SOCKET AUTH DEBUG ==========");
             console.log("Socket ID:", socket.id);
             console.log("Origin:", socket.handshake.headers.origin);
+            console.log("Requested role:", requestedRole);
             console.log("Cookie received:", Boolean(cookieHeader));
 
+            // Require an explicit role from frontend.
+            if (!["user", "captain"].includes(requestedRole)) {
+                return next(new Error("Invalid socket role"));
+            }
+
             if (!cookieHeader) {
-                console.error("AUTH FAILED: Cookie missing");
                 return next(new Error("Missing authentication cookie"));
             }
+
+            // Select the correct cookie.
+            const cookieName =
+                requestedRole === "user"
+                    ? "userToken"
+                    : "captainToken";
 
             const token = cookieHeader
                 .split(";")
                 .map((item) => item.trim())
-                .find((item) => item.startsWith("token="))
-                ?.slice("token=".length);
+                .find((item) => item.startsWith(`${cookieName}=`))
+                ?.slice(cookieName.length + 1);
 
             if (!token) {
-                console.error("AUTH FAILED: Token cookie missing");
-                return next(new Error("Token cookie missing"));
+                console.error(`AUTH FAILED: ${cookieName} missing`);
+
+                return next(
+                    new Error("Authentication token missing")
+                );
             }
 
-            console.log("Token cookie found: Yes");
-
-            // Check token blacklist.
+            // Check blacklist.
             const blacklistedToken = await BlacklistToken
                 .findOne({ token })
                 .select("_id");
 
             if (blacklistedToken) {
-                console.error("AUTH FAILED: Token is blacklisted");
                 return next(new Error("Token blacklisted"));
             }
 
@@ -129,52 +151,49 @@ function initializeSocket(server) {
                 process.env.JWT_SECRET
             );
 
+            // Verify requested role against signed JWT role.
+            if (decoded.role !== requestedRole) {
+                console.error("AUTH FAILED: Role mismatch", {
+                    requestedRole,
+                    tokenRole: decoded.role,
+                });
+
+                return next(new Error("Socket role mismatch"));
+            }
+
             let account;
             let userId;
-            let userType;
 
-            if (decoded.role === "user" && decoded.id) {
-                if (!isValidId(decoded.id)) {
-                    console.error("AUTH FAILED: Invalid user ID");
+            if (requestedRole === "user") {
+                if (!decoded.id || !isValidId(decoded.id)) {
                     return next(new Error("Invalid user ID"));
                 }
 
+                userId = decoded.id;
+
                 account = await userModel
-                    .findById(decoded.id)
+                    .findById(userId)
                     .select("_id");
 
-                userId = decoded.id;
-                userType = "user";
-
-            } else if (
-                decoded.role === "captain" &&
-                decoded._id
-            ) {
-                if (!isValidId(decoded._id)) {
-                    console.error("AUTH FAILED: Invalid captain ID");
+            } else {
+                if (!decoded._id || !isValidId(decoded._id)) {
                     return next(new Error("Invalid captain ID"));
                 }
 
-                account = await captainModel
-                    .findById(decoded._id)
-                    .select("_id");
-
                 userId = decoded._id;
-                userType = "captain";
 
-            } else {
-                console.error("AUTH FAILED: Invalid JWT payload");
-                return next(new Error("Invalid token payload"));
+                account = await captainModel
+                    .findById(userId)
+                    .select("_id");
             }
 
             if (!account) {
-                console.error("AUTH FAILED: Account not found");
                 return next(new Error("Account not found"));
             }
 
-            // Store authenticated identity.
+            // Store identity from verified JWT.
             socket.data.userId = String(userId);
-            socket.data.userType = userType;
+            socket.data.userType = requestedRole;
 
             console.log("AUTH SUCCESS:", {
                 userId: socket.data.userId,
@@ -212,17 +231,11 @@ function initializeSocket(server) {
         });
 
         // =========================================
-        // REGISTER SOCKET ID
+        // REGISTER AUTHENTICATED SOCKET
         // =========================================
 
         socket.on("joinRoom", async () => {
             try {
-                console.log("JOIN ROOM REQUEST:", {
-                    socketId: socket.id,
-                    userId,
-                    userType,
-                });
-
                 if (!userId || !userType) {
                     console.error(
                         "JOIN ROOM FAILED: Missing authenticated identity"
@@ -231,28 +244,29 @@ function initializeSocket(server) {
                     return socket.disconnect(true);
                 }
 
-                if (userType === "user") {
-                    await userModel.findByIdAndUpdate(userId, {
+                const accountModel =
+                    userType === "captain"
+                        ? captainModel
+                        : userModel;
+
+                // Update latest socket ID.
+                await accountModel.findByIdAndUpdate(userId, {
+                    $set: {
                         socketId: socket.id,
-                    });
+                    },
+                });
 
-                } else if (userType === "captain") {
-                    await captainModel.findByIdAndUpdate(userId, {
-                        socketId: socket.id,
-                    });
+                // Join private room using verified identity.
+                const privateRoom = `${userType}:${userId}`;
 
-                } else {
-                    console.error(
-                        "JOIN ROOM FAILED: Invalid user type",
-                        userType
-                    );
+                await socket.join(privateRoom);
 
-                    return socket.disconnect(true);
-                }
-
-                console.log(
-                    `${userType} registered successfully | ID: ${userId} | Socket: ${socket.id}`
-                );
+                console.log("SOCKET REGISTERED:", {
+                    socketId: socket.id,
+                    userId,
+                    userType,
+                    privateRoom,
+                });
 
             } catch (err) {
                 console.error("Socket registration error:", err);
@@ -278,8 +292,11 @@ function initializeSocket(server) {
                     return socket.disconnect(true);
                 }
 
+                // Always use authenticated captain ID.
                 const captainId = userId;
+
                 const { rideId } = data || {};
+
                 const location = validateLocation(data?.location);
 
                 if (!location) {
@@ -293,7 +310,10 @@ function initializeSocket(server) {
                     });
                 }
 
-                // Update authenticated captain's GPS location.
+                // =========================================
+                // THROTTLE DATABASE LOCATION UPDATES
+                // =========================================
+
                 const locationUpdateCutoff = new Date(
                     Date.now() - 10_000
                 );
@@ -301,9 +321,16 @@ function initializeSocket(server) {
                 await captainModel.findOneAndUpdate(
                     {
                         _id: captainId,
+
                         $or: [
-                            { locationUpdatedAt: { $exists: false } },
-                            { locationUpdatedAt: null },
+                            {
+                                locationUpdatedAt: {
+                                    $exists: false,
+                                },
+                            },
+                            {
+                                locationUpdatedAt: null,
+                            },
                             {
                                 locationUpdatedAt: {
                                     $lte: locationUpdateCutoff,
@@ -320,6 +347,7 @@ function initializeSocket(server) {
                                     location.lat,
                                 ],
                             },
+
                             locationUpdatedAt: new Date(),
                         },
                     }
@@ -335,10 +363,14 @@ function initializeSocket(server) {
                     return;
                 }
 
-                // Verify ride ownership and active status.
+                // =========================================
+                // VERIFY RIDE OWNERSHIP
+                // =========================================
+
                 const activeRide = await rideModel.findOne({
                     _id: rideId,
                     captainId,
+
                     status: {
                         $in: ACTIVE_RIDE_STATUSES,
                     },
@@ -348,21 +380,20 @@ function initializeSocket(server) {
                     return;
                 }
 
-                // Find assigned passenger.
-                const passenger = await userModel
-                    .findById(activeRide.userId)
-                    .select("socketId");
+                // =========================================
+                // SEND LOCATION TO PASSENGER PRIVATE ROOM
+                // =========================================
 
-                if (passenger?.socketId) {
-                    io.to(passenger.socketId).emit(
-                        "captain-location-updated",
-                        {
-                            rideId: activeRide._id,
-                            captainId,
-                            location,
-                        }
-                    );
-                }
+                const passengerRoom = `user:${activeRide.userId}`;
+
+                io.to(passengerRoom).emit(
+                    "captain-location-updated",
+                    {
+                        rideId: activeRide._id,
+                        captainId,
+                        location,
+                    }
+                );
 
             } catch (err) {
                 console.error(
@@ -391,8 +422,11 @@ function initializeSocket(server) {
                     return socket.disconnect(true);
                 }
 
+                // Always use authenticated user ID.
                 const authenticatedUserId = userId;
+
                 const { rideId } = data || {};
+
                 const location = validateLocation(data?.location);
 
                 if (!isValidId(rideId) || !location) {
@@ -401,10 +435,14 @@ function initializeSocket(server) {
                     });
                 }
 
-                // Verify passenger owns the active ride.
+                // =========================================
+                // VERIFY PASSENGER OWNS ACTIVE RIDE
+                // =========================================
+
                 const activeRide = await rideModel.findOne({
                     _id: rideId,
                     userId: authenticatedUserId,
+
                     status: {
                         $in: ACTIVE_RIDE_STATUSES,
                     },
@@ -414,21 +452,20 @@ function initializeSocket(server) {
                     return;
                 }
 
-                // Find assigned captain.
-                const captain = await captainModel
-                    .findById(activeRide.captainId)
-                    .select("socketId");
+                // =========================================
+                // SEND LOCATION TO CAPTAIN PRIVATE ROOM
+                // =========================================
 
-                if (captain?.socketId) {
-                    io.to(captain.socketId).emit(
-                        "user-location-updated",
-                        {
-                            rideId: activeRide._id,
-                            userId: authenticatedUserId,
-                            location,
-                        }
-                    );
-                }
+                const captainRoom = `captain:${activeRide.captainId}`;
+
+                io.to(captainRoom).emit(
+                    "user-location-updated",
+                    {
+                        rideId: activeRide._id,
+                        userId: authenticatedUserId,
+                        location,
+                    }
+                );
 
             } catch (err) {
                 console.error(
@@ -511,6 +548,10 @@ function sendMessageToSocketID(socketId, eventName, data) {
 
     io.to(socketId).emit(eventName, data);
 }
+
+// =========================================
+// EXPORTS
+// =========================================
 
 module.exports = {
     initializeSocket,

@@ -12,7 +12,6 @@ export const SocketContext = createContext();
 const socket = io(import.meta.env.VITE_BASEURL, {
     autoConnect: false,
 
-    // Allow WebSocket and HTTP polling fallback.
     transports: ["polling", "websocket"],
     upgrade: true,
 
@@ -29,11 +28,29 @@ const SocketProvider = ({ children }) => {
     const [isConnected, setIsConnected] = useState(socket.connected);
     const [isReconnecting, setIsReconnecting] = useState(false);
 
-    const connectSocket = useCallback(() => {
-        if (!socket.connected && !socket.active) {
-            console.log("Starting socket connection...");
-            socket.connect();
+    const connectSocket = useCallback((role) => {
+        if (!["user", "captain"].includes(role)) {
+            console.error("Invalid socket role:", role);
+            return;
         }
+
+        const currentRole = socket.auth?.role;
+
+        // Reuse the connection if it already has the correct role.
+        if (currentRole === role && (socket.connected || socket.active)) {
+            return;
+        }
+
+        // Stop the previous connection before changing roles.
+        if (socket.connected || socket.active) {
+            console.log("Switching socket role:", currentRole, "->", role);
+            socket.disconnect();
+        }
+
+        socket.auth = { role };
+
+        console.log(`Connecting socket as ${role}...`);
+        socket.connect();
     }, []);
 
     const disconnectSocket = useCallback(() => {
@@ -48,6 +65,7 @@ const SocketProvider = ({ children }) => {
     useEffect(() => {
         const onConnect = () => {
             console.log("Socket connected:", socket.id);
+            console.log("Socket role:", socket.auth?.role);
             console.log("Socket transport:", socket.io.engine.transport.name);
 
             setIsConnected(true);
@@ -105,7 +123,7 @@ const SocketProvider = ({ children }) => {
             socket.io.off("reconnect_failed", onReconnectFailed);
         };
     }, []);
-
+    
     const sendMessage = useCallback((eventName, message) => {
         if (!socket.connected) {
             console.warn(

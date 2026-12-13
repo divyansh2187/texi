@@ -471,52 +471,73 @@ useEffect(() => {
 
 
 
+
   // Join passenger socket room and handle reconnection
   useEffect(() => {
     if (!User?._id) return;
 
     const joinPassengerRoom = () => {
-      socket.emit("joinRoom", {
-        userId: User._id,
-        userType: "user",
-      });
+      console.log("Joining passenger room:", User._id);
+
+      // Backend identifies the passenger using verified JWT data.
+      socket.emit("joinRoom");
     };
 
-    // Join whenever the socket connects or reconnects
     socket.on("connect", joinPassengerRoom);
 
-    // Join immediately if already connected
+    // Handle an already-connected socket.
     if (socket.connected) {
       joinPassengerRoom();
     }
 
-    // Cleanup
     return () => {
       socket.off("connect", joinPassengerRoom);
     };
   }, [User?._id, socket]);
 
+
+ 
   // Share passenger live GPS with assigned captain
   useEffect(() => {
-    if (rideStage !== "accepted" && rideStage !== "ongoing") {
-      return;
-    }
+    const canShareLocation =
+      (rideStage === "accepted" || rideStage === "ongoing") &&
+      Boolean(Ride?._id) &&
+      Boolean(User?._id) &&
+      Boolean(currentLocation);
 
-    if (!Ride?._id || !User?._id || !currentLocation) {
-      return;
-    }
+    if (!canShareLocation) return;
 
-    console.log("Sharing passenger GPS:", currentLocation);
+    const sendPassengerLocation = () => {
+      if (!socket.connected) return;
 
-    sendMessage("update-location-user", {
-      userId: User._id,
-      rideId: Ride._id,
-      location: {
-        lat: currentLocation.lat,
-        lng: currentLocation.lng,
-      },
-    });
-  }, [rideStage, Ride?._id, User?._id, currentLocation, sendMessage]);
+      console.log("Sharing passenger GPS:", currentLocation);
+
+      sendMessage("update-location-user", {
+        rideId: Ride._id,
+        location: {
+          lat: currentLocation.lat,
+          lng: currentLocation.lng,
+        },
+      });
+    };
+
+    // Send whenever the location changes.
+    sendPassengerLocation();
+
+    // Resend the latest location after reconnection.
+    socket.on("connect", sendPassengerLocation);
+
+    return () => {
+      socket.off("connect", sendPassengerLocation);
+    };
+  }, [
+    rideStage,
+    Ride?._id,
+    User?._id,
+    currentLocation,
+    socket,
+    sendMessage,
+  ]);
 
   // Render passenger ride screen after acceptance
   if (rideStage === "accepted" || rideStage === "ongoing") {

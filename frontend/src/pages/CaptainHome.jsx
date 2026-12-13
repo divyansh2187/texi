@@ -49,7 +49,7 @@ const CaptainHome = () => {
       disconnectSocket();
       setCaptain(null);
 
-      navigate("/login", { replace: true });
+      navigate("/captain-login", { replace: true });
     } catch (err) {
       console.error("Captain logout error:", err);
       alert(
@@ -137,26 +137,25 @@ const CaptainHome = () => {
 
 
 
+
 // CAPTAIN SOCKET + GPS
 useEffect(() => {
     if (!captain?._id) return;
 
-    // Connect socket when captain dashboard opens
-    connectSocket();
+    // Connect using the captain authentication role.
+    connectSocket("captain");
 
     let latestLocation = null;
 
     const joinCaptainRoom = () => {
         console.log("Joining captain room:", captain._id);
 
-        socket.emit("joinRoom", {
-            userId: captain._id,
-            userType: "captain",
-        });
+        // Backend identifies the captain from the verified JWT.
+        socket.emit("joinRoom");
 
+        // Send the latest known GPS position after reconnection.
         if (latestLocation) {
             socket.emit("update-location-captain", {
-                captainId: captain._id,
                 location: latestLocation,
             });
         }
@@ -164,6 +163,7 @@ useEffect(() => {
 
     socket.on("connect", joinCaptainRoom);
 
+    // Handle an already-connected socket.
     if (socket.connected) {
         joinCaptainRoom();
     }
@@ -178,18 +178,17 @@ useEffect(() => {
 
     const watchId = navigator.geolocation.watchPosition(
         (position) => {
-            const currentLocation = {
+            const location = {
                 lat: position.coords.latitude,
                 lng: position.coords.longitude,
             };
 
-            latestLocation = currentLocation;
-            setCurrentLocation(currentLocation);
+            latestLocation = location;
+            setCurrentLocation(location);
 
             if (socket.connected) {
                 socket.emit("update-location-captain", {
-                    captainId: captain._id,
-                    location: currentLocation,
+                    location,
                 });
             }
         },

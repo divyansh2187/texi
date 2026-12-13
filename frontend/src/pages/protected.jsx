@@ -1,54 +1,60 @@
-import React, { useEffect, useState } from "react";
+
+import React, { useEffect, useState, useContext } from "react";
 import { Navigate } from "react-router-dom";
+
 import axiosInstance from "../api/axiosInstance";
-import { useContext } from "react";
 import { UserDataContext } from "../context/UserContext";
 import { SocketContext } from "../context/SocketContext";
 
-
-
-
 const Protected = ({ children }) => {
+    const [auth, setAuth] = useState(null);
 
-  const [auth, setAuth] = useState(null);
-  const { user, setUser } = useContext(UserDataContext);
-  const { connectSocket } = useContext(SocketContext);
+    const { setUser } = useContext(UserDataContext);
+    const { connectSocket, disconnectSocket } = useContext(SocketContext);
 
-  useEffect(() => {
+    useEffect(() => {
+        let isMounted = true;
 
-    const checkUserAuth = async () => {
+        const checkUserAuth = async () => {
+            try {
+                const res = await axiosInstance.get("/users/auth-check");
 
-      try {
+                if (!isMounted) return;
 
-        const res = await axiosInstance.get("/users/auth-check");
+                setUser(res.data.user);
 
-        setUser(res.data.user);
-        connectSocket();
-        setAuth(true);
+                // Connect specifically as an authenticated user.
+                connectSocket("user");
 
-      } catch (err) {
+                setAuth(true);
+            } catch (err) {
+                if (!isMounted) return;
 
-        setAuth(false);
+                console.error(
+                    "User authentication check failed:",
+                    err.response?.data || err.message
+                );
 
-      }
+                setUser(null);
+                disconnectSocket();
+                setAuth(false);
+            }
+        };
 
-    };
+        checkUserAuth();
 
-    checkUserAuth();
+        return () => {
+            isMounted = false;
+        };
+    }, [connectSocket, disconnectSocket, setUser]);
 
-}, [connectSocket, setUser]);
+    if (auth === null) {
+        return <div>Loading...</div>;
+    }
 
-  // While checking authentication
-  if (auth === null) {
-    return <div>Loading...</div>;
-  }
-
-  // If authenticated → show protected page
-  // Else → redirect to login
-  return auth
-    ? children
-    : <Navigate to="/login" replace />;
-
+    return auth
+        ? children
+        : <Navigate to="/login" replace />;
 };
 
 export default Protected;

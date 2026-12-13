@@ -19,6 +19,9 @@ import {
   Polyline,
   useMap,
 } from "react-leaflet";
+import { useContext } from "react";
+import { CaptainDataContext } from "../context/CaptainContext";
+import { SocketContext } from "../context/SocketContext";
 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -127,6 +130,13 @@ const getDistanceInMeters = (a, b) => {
 };
 
 const CaptainOngoingRide = () => {
+  const { captain } = useContext(CaptainDataContext);
+
+const {
+    socket,
+    connectSocket,
+} = useContext(SocketContext);
+
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -147,70 +157,106 @@ const CaptainOngoingRide = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  // Track captain's live GPS location
-  useEffect(() => {
+ // CAPTAIN GPS + SOCKET LOCATION SHARING
+useEffect(() => {
+    if (!captain?._id) return;
+
+    connectSocket("captain");
+
+    let latestLocation = null;
+
+    const joinCaptainRoom = () => {
+        console.log("Captain reconnected during ongoing ride");
+
+        // Identity is derived from the authenticated socket
+        socket.emit("joinRoom");
+
+        if (latestLocation) {
+            socket.emit("update-location-captain", {
+                rideId: ride?._id,
+                location: latestLocation,
+            });
+        }
+    };
+
+    socket.on("connect", joinCaptainRoom);
+
+    if (socket.connected) {
+        joinCaptainRoom();
+    }
+
     if (!navigator.geolocation) {
-      console.error("Geolocation is not supported.");
-      return;
+        console.error("Geolocation is not supported.");
+        return () => socket.off("connect", joinCaptainRoom);
     }
 
     const watchId = navigator.geolocation.watchPosition(
-      (position) => {
-        const currentLocation = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-        };
+        (position) => {
+            const currentLocation = {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude,
+            };
 
-        const previous = previousLocationRef.current;
+            const previous = previousLocationRef.current;
 
-        let calculatedHeading = position.coords.heading;
+            let calculatedHeading = position.coords.heading;
 
-        if (
-          calculatedHeading == null &&
-          previous &&
-          getDistanceInMeters(previous, currentLocation) > 3
-        ) {
-          const toRad = (value) => value * Math.PI / 180;
-          const toDeg = (value) => value * 180 / Math.PI;
+            if (
+                calculatedHeading == null &&
+                previous &&
+                getDistanceInMeters(previous, currentLocation) > 3
+            ) {
+                const toRad = (value) => value * Math.PI / 180;
+                const toDeg = (value) => value * 180 / Math.PI;
 
-          const lat1 = toRad(previous.lat);
-          const lat2 = toRad(currentLocation.lat);
-          const lngDiff = toRad(
-            currentLocation.lng - previous.lng
-          );
+                const lat1 = toRad(previous.lat);
+                const lat2 = toRad(currentLocation.lat);
+                const lngDiff = toRad(
+                    currentLocation.lng - previous.lng
+                );
 
-          const y = Math.sin(lngDiff) * Math.cos(lat2);
+                const y = Math.sin(lngDiff) * Math.cos(lat2);
 
-          const x =
-            Math.cos(lat1) * Math.sin(lat2) -
-            Math.sin(lat1) * Math.cos(lat2) * Math.cos(lngDiff);
+                const x =
+                    Math.cos(lat1) * Math.sin(lat2) -
+                    Math.sin(lat1) * Math.cos(lat2) * Math.cos(lngDiff);
 
-          calculatedHeading =
-            (toDeg(Math.atan2(y, x)) + 360) % 360;
+                calculatedHeading =
+                    (toDeg(Math.atan2(y, x)) + 360) % 360;
+            }
+
+            if (calculatedHeading != null) {
+                setHeading(calculatedHeading);
+            }
+
+            previousLocationRef.current = currentLocation;
+            captainLocationRef.current = currentLocation;
+            latestLocation = currentLocation;
+
+            setCaptainLocation(currentLocation);
+
+            if (socket.connected) {
+                socket.emit("update-location-captain", {
+                    rideId: ride?._id,
+                    location: currentLocation,
+                });
+            }
+        },
+        (error) => {
+            console.error("Captain GPS error:", error.message);
+        },
+        {
+            enableHighAccuracy: true,
+            maximumAge: 1000,
+            timeout: 15000,
         }
-
-        if (calculatedHeading != null) {
-          setHeading(calculatedHeading);
-        }
-
-        previousLocationRef.current = currentLocation;
-        captainLocationRef.current = currentLocation;
-        setCaptainLocation(currentLocation);
-      },
-      (error) => {
-        console.error("Captain GPS error:", error.message);
-      },
-      {
-        enableHighAccuracy: true,
-        maximumAge: 1000,
-        timeout: 15000,
-      }
     );
 
     return () => {
-      navigator.geolocation.clearWatch(watchId);
+        socket.off("connect", joinCaptainRoom);
+        navigator.geolocation.clearWatch(watchId);
     };
-  }, []);
+}, [captain?._id, ride?._id, socket, connectSocket]);
 
   // Calculate live route from captain to destination
   useEffect(() => {

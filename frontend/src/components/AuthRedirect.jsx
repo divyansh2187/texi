@@ -1,65 +1,81 @@
+
 import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axiosInstance";
 
 const AuthRedirect = () => {
+    const [loading, setLoading] = useState(true);
+    const [role, setRole] = useState(null);
 
-   const [loading, setLoading] = useState(true);
-   const [role, setRole] = useState(null);
+    useEffect(() => {
+        let isMounted = true;
 
-   useEffect(() => {
+        const checkAuth = async () => {
+            try {
+                const response = await axiosInstance.get("/auth/check");
 
-      const checkAuth = async () => {
+                if (!isMounted) return;
 
-         try {
+                const sessions = response.data?.sessions;
 
-            const response =
-               await axiosInstance.get("/auth/check");
+                const userAuthenticated =
+                    sessions?.user?.authenticated === true;
 
-            setRole(response.data.role);
-            console.log("User role:", response.data.role);
+                const captainAuthenticated =
+                    sessions?.captain?.authenticated === true;
 
-         } catch (err) {
+                // Both sessions exist: prefer the user dashboard
+                // as the default route.
+                if (userAuthenticated) {
+                    setRole("user");
+                } else if (captainAuthenticated) {
+                    setRole("captain");
+                } else {
+                    setRole(null);
+                }
 
-            setRole(null);
+                console.log("Authentication sessions:", {
+                    userAuthenticated,
+                    captainAuthenticated,
+                });
 
-         } finally {
+            } catch (err) {
+                console.error(
+                    "Authentication check failed:",
+                    err.response?.data || err.message
+                );
 
-            setLoading(false);
+                if (isMounted) {
+                    setRole(null);
+                }
 
-         }
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
+            }
+        };
 
-      };
+        checkAuth();
 
-      checkAuth();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
 
-   }, []);
+    if (loading) {
+        return <div>Loading...</div>;
+    }
 
-   if (loading) {
-      return <div>Loading...</div>;
-   }
+    if (role === "user") {
+        return <Navigate to="/UserHome" replace />;
+    }
 
-   // Not logged in
-   if (!role) {
-      console.log("User not authenticated, redirecting to login.");
-      return <Navigate to="/login" replace />;
-   }
+    if (role === "captain") {
+        return <Navigate to="/CaptainHome" replace />;
+    }
 
-   // User logged in
-   if (role === "user") {
-      console.log("User authenticated, redirecting to UserHome.");
-      return <Navigate to="/UserHome" replace />;
-   }
-
-   // Captain logged in
-   if (role === "captain") {
-      console.log("Captain authenticated, redirecting to CaptainHome.");
-      return <Navigate to="/CaptainHome" replace />;
-   }
-
-   console.log("Unexpected role, redirecting to login.");
-   return <Navigate to="/login" replace />;
-
+    return <Navigate to="/login" replace />;
 };
 
 export default AuthRedirect;

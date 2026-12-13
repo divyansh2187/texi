@@ -1,50 +1,70 @@
-import React, { useEffect, useState } from "react";
+
+import React, {
+    useEffect,
+    useState,
+    useContext,
+} from "react";
+
 import { Navigate } from "react-router-dom";
+
 import axiosInstance from "../api/axiosInstance";
-import { useContext } from "react";
 import { CaptainDataContext } from "../context/CaptainContext";
 import { SocketContext } from "../context/SocketContext";
 
 const CaptainProtected = ({ children }) => {
-  const { setCaptain } = useContext(CaptainDataContext);
-  const { connectSocket } = useContext(SocketContext);
+    const { setCaptain } = useContext(CaptainDataContext);
 
-  const [auth, setAuth] = useState(null);
+    const { connectSocket, disconnectSocket } =
+        useContext(SocketContext);
 
-  useEffect(() => {
+    const [auth, setAuth] = useState(null);
 
-    const checkCaptainAuth = async () => {
+    useEffect(() => {
+        let isMounted = true;
 
-      try {
+        const checkCaptainAuth = async () => {
+            try {
+                const response = await axiosInstance.get(
+                    "/captain/auth-check"
+                );
 
-        const response = await axiosInstance.get("/captain/auth-check");
-        setCaptain(response.data.captain);  
-        connectSocket();
-        setAuth(true);
+                if (!isMounted) return;
 
-      } catch (err) {
+                setCaptain(response.data.captain);
 
-        setAuth(false);
+                // Connect specifically as an authenticated captain.
+                connectSocket("captain");
 
-      }
+                setAuth(true);
 
-    };
+            } catch (err) {
+                if (!isMounted) return;
 
-    checkCaptainAuth();
+                console.error(
+                    "Captain authentication check failed:",
+                    err.response?.data || err.message
+                );
 
-  }, [connectSocket, setCaptain]);
+                setCaptain(null);
+                disconnectSocket();
+                setAuth(false);
+            }
+        };
 
-  // While checking authentication
-  if (auth === null) {
-    return <div>Loading...</div>;
-  }
+        checkCaptainAuth();
 
-  // If authenticated → show protected page
-  // Else → redirect to login
-  return auth
-    ? children
-    : <Navigate to="/captain-login" replace />;
+        return () => {
+            isMounted = false;
+        };
+    }, [connectSocket, disconnectSocket, setCaptain]);
 
+    if (auth === null) {
+        return <div>Loading...</div>;
+    }
+
+    return auth
+        ? children
+        : <Navigate to="/captain-login" replace />;
 };
 
 export default CaptainProtected;
